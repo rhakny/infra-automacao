@@ -1,0 +1,259 @@
+{
+  "name": "Pagamentos InfinitePay — confirma venda",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "infinitepay-pago",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "940ad6d6-5aed-4058-aa4b-ea755c3342ba",
+      "name": "Webhook InfinitePay",
+      "webhookId": "624ee002-266f-40f2-8747-f968080462e0"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cbff0642-257a-4ea2-9de6-bbd84eaac8e2",
+              "name": "phone_number_id",
+              "value": "1503398816184297",
+              "type": "string"
+            },
+            {
+              "id": "095e447f-5add-4fc3-aa60-dee1f50f663e",
+              "name": "meu_whatsapp",
+              "value": "55DDDSEUNUMERO",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "id": "43400cf4-5f05-4222-b1cc-a4f687db39d0",
+      "name": "Config pagamento"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "leads",
+        "limit": 1,
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "order_nsu",
+              "condition": "eq",
+              "keyValue": "={{ $json.body.order_nsu }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "id": "273ea48d-2b9d-4afe-8514-a7250d5d0b86",
+      "name": "Buscar pedido",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8109ec7f-5db0-4e8f-8093-8405dff61c88",
+              "leftValue": "={{ !!$json.telefone && $json.status !== 'cliente' && Number($('Webhook InfinitePay').item.json.body.amount) === Number($json.valor_implantacao) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "04f6397c-b2b7-4aab-9274-a7e2bbf60547",
+      "name": "Pagamento confere?"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefone",
+              "condition": "eq",
+              "keyValue": "={{ $json.telefone }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "cliente"
+            },
+            {
+              "fieldId": "pago_em",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "id": "e757fd54-a6cb-4b9a-8e87-a53bc173c87c",
+      "name": "Marcar como cliente"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('Config pagamento').first().json.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $('Buscar pedido').item.json.telefone }}",
+        "textBody": "=Pagamento confirmado ✅ Obrigado{{ $('Buscar pedido').item.json.nome ? ', ' + $('Buscar pedido').item.json.nome : '' }}! O Rhakny vai te chamar aqui em breve para combinar o início da implantação.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "cc2b3cfe-0a02-4c62-80f7-8b247159edde",
+      "name": "Avisar cliente",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('Config pagamento').first().json.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $('Config pagamento').first().json.meu_whatsapp }}",
+        "textBody": "=💰 Venda fechada!\nNome: {{ $('Buscar pedido').item.json.nome || '-' }}\nNegócio: {{ $('Buscar pedido').item.json.negocio || '-' }}\nPlano: {{ $('Buscar pedido').item.json.plano }}\nImplantação: R$ {{ ($('Webhook InfinitePay').item.json.body.amount / 100).toFixed(2) }}\nWhatsApp: {{ $('Buscar pedido').item.json.telefone }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "b5d41efe-399a-4095-8605-468b522492d9",
+      "name": "Avisar o Rhakny",
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Webhook InfinitePay": {
+      "main": [
+        [
+          {
+            "node": "Config pagamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config pagamento": {
+      "main": [
+        [
+          {
+            "node": "Buscar pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar pedido": {
+      "main": [
+        [
+          {
+            "node": "Pagamento confere?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pagamento confere?": {
+      "main": [
+        [
+          {
+            "node": "Marcar como cliente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Marcar como cliente": {
+      "main": [
+        [
+          {
+            "node": "Avisar cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar cliente": {
+      "main": [
+        [
+          {
+            "node": "Avisar o Rhakny",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

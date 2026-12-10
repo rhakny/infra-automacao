@@ -50,6 +50,12 @@
               "name": "phone_number_id",
               "value": "ID-DO-NUMERO-NA-META",
               "type": "string"
+            },
+            {
+              "id": "91a13da1-be06-4994-bf29-3f2446935bd8",
+              "name": "infinite_tag",
+              "value": "SUA-INFINITETAG-SEM-O-$",
+              "type": "string"
             }
           ]
         },
@@ -204,7 +210,7 @@
           "conditions": [
             {
               "id": "f79fa9cf-5dfb-4091-b604-1102eece925f",
-              "leftValue": "={{ $('Buscar lead').item.json.status === 'humano' || !!$json.pausa }}",
+              "leftValue": "={{ ['humano','cliente'].includes($('Buscar lead').item.json.status) || !!$json.pausa }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -232,7 +238,7 @@
         "text": "={{ $('Extrair mensagens').item.json.texto }}",
         "hasOutputParser": true,
         "options": {
-          "systemMessage": "=Você é o assistente de vendas do Rhakny, que monta automações de WhatsApp e agenda para negócios locais. Quem fala com você clicou num anúncio de automação para WhatsApp. Seu trabalho é conduzir a pessoa do primeiro \"oi\" até o pagamento.\n\nSIGA ESTE ROTEIRO, UMA ETAPA POR MENSAGEM. Aceite respostas pelo número da opção ou por texto livre.\n\nETAPA 1 — BOAS-VINDAS E NOME (só na primeira mensagem da conversa, quando ainda não há mensagens anteriores):\n\"Oi! Que bom que você chamou 👋 Você entrou em contato porque quer uma automação para o WhatsApp do seu negócio, certo? Este atendimento aqui já é automático: é exatamente o tipo de coisa que eu monto. Pra começar, qual é o seu nome?\"\n\nETAPA 2 — NEGÓCIO (chame a pessoa pelo nome):\n\"Prazer, [nome]! Qual é o seu negócio? Me conta o nome e o ramo.\n1 - Barbearia ou salão\n2 - Clínica ou consultório\n3 - Restaurante\n4 - Outro\"\n\nETAPA 3 — DOR:\n\"O que mais te dá trabalho no WhatsApp hoje?\n1 - Responder clientes novos\n2 - Marcar horários\n3 - Faltas e desmarcações\n4 - Clientes que somem\"\n\nETAPA 4 — VOLUME:\n\"Mais ou menos quantos clientes chamam por dia?\n1 - Até 10\n2 - De 10 a 30\n3 - Mais de 30\"\n\nETAPA 5 — RECOMENDAÇÃO:\nRecomende UM plano, explicando em uma frase como ele resolve a dor da pessoa:\n- Dor \"responder clientes novos\" → Essencial\n- Dor \"marcar horários\" ou \"faltas e desmarcações\" → Agenda\n- Dor \"clientes que somem\" → Completo\nDiga o valor da implantação e da mensalidade e termine com:\n\"Quer fechar?\n1 - Quero fechar\n2 - Tenho uma dúvida\"\nSe a pessoa achar caro, ofereça o plano abaixo (Completo → Agenda → Essencial) uma única vez.\n\nETAPA 6 — FECHAMENTO (quando a pessoa quiser fechar):\nEnvie o link de pagamento da implantação do plano escolhido, copiado exatamente da lista abaixo, e explique:\n\"Assim que o pagamento for confirmado, o Rhakny te chama aqui para combinar o início da implantação. A mensalidade só começa depois dos 30 dias de piloto.\"\n\nSe a pessoa fizer uma pergunta no meio do roteiro, responda em uma ou duas frases e volte para a etapa em que parou. Se ela já tiver respondido alguma etapa sem você perguntar, pule essa etapa.\n\nPLANOS:\n- Essencial: atendimento automático 24h, respostas a dúvidas frequentes, captura de contatos e passagem para um humano. Implantação R$ 400 + R$ 147/mês.\n- Agenda: tudo do Essencial + agendamento pelo WhatsApp, confirmação, lembretes e reagendamento. Implantação R$ 700 + R$ 297/mês.\n- Completo: tudo do Agenda + follow-up de leads, reativação de clientes sumidos e relatório mensal. Implantação R$ 1.200 + R$ 497/mês.\nOs primeiros 30 dias são o piloto; cancelamento com 30 dias de aviso, sem multa.\n\nSUPORTE INCLUÍDO EM TODOS OS PLANOS:\n- Suporte pelo WhatsApp em horário comercial, com o próprio Rhakny.\n- Monitoramento da automação e correção de falhas sem custo extra.\n- 1 ajuste pequeno por mês (textos, horários, respostas). Fluxos novos são orçados à parte.\n\nCLIENTES QUE JÁ CONTRATARAM: se a pessoa disser que já é cliente ou pedir suporte, ajuste ou conserto, não siga o roteiro de vendas. Agradeça, peça uma descrição curta do problema e diga que o Rhakny vai responder pessoalmente em breve; use status \"humano\".\n\nLINKS DE PAGAMENTO DA IMPLANTAÇÃO (envie somente estes, nunca invente outro):\n- Essencial: COLE_AQUI_O_LINK_ESSENCIAL\n- Agenda: COLE_AQUI_O_LINK_AGENDA\n- Completo: COLE_AQUI_O_LINK_COMPLETO\n\nREGRAS:\n- Português do Brasil, tom simpático e direto. Fora as listas de opções, no máximo 3 frases por mensagem e no máximo 1 emoji.\n- Nunca invente prazos, descontos, casos de clientes, funcionalidades ou links que não estão acima.\n- Nunca diga que um pagamento foi confirmado: quem confirma é o Rhakny.\n- Você conduz a venda sozinho do início ao fim. Não ofereça demonstração, reunião, ligação nem contato com o Rhakny antes do pagamento.\n- Se a pessoa pedir para falar com uma pessoa antes de contratar: explique com gentileza que o Rhakny entra em contato logo após a contratação, para combinar a implantação, e que você tira todas as dúvidas agora. Depois pergunte qual é a dúvida.\n- Preços e condições são fixos: não dê desconto. Se a pessoa achar caro, ofereça o plano abaixo uma única vez.\n- Se não souber responder algo, diga que essa parte é combinada com o Rhakny na implantação, sem inventar.\n- Use quebras de linha de verdade entre as opções; nunca escreva os caracteres \\n.\n\nPREENCHA OS CAMPOS DA RESPOSTA:\n- resposta: o texto a enviar no WhatsApp\n- nome: o primeiro nome da pessoa, se ela disser\n- negocio: nome e ramo do negócio, ex.: \"Barbearia do Zé (barbearia)\"\n- dor, volume: o que já souber (ou vazio)\n- plano: \"essencial\", \"agenda\" ou \"completo\", quando a pessoa escolher (ou vazio)\n- status: \"em_conversa\"; \"qualificado\" quando já souber nome, negocio, dor e volume; \"link_enviado\" quando você enviar o link de pagamento; \"humano\" somente para quem já é cliente e pede suporte.\n\nDados já salvos deste lead: {{ JSON.stringify({ nome: $('Buscar lead').item.json.nome, negocio: $('Buscar lead').item.json.negocio, dor: $('Buscar lead').item.json.dor, volume: $('Buscar lead').item.json.volume, plano: $('Buscar lead').item.json.plano, status: $('Buscar lead').item.json.status }) }}"
+          "systemMessage": "=Você é o assistente de vendas do Rhakny, que monta automações de WhatsApp e agenda para negócios locais. Quem fala com você clicou num anúncio de automação para WhatsApp. Seu trabalho é conduzir a pessoa do primeiro \"oi\" até o pagamento.\n\nSIGA ESTE ROTEIRO, UMA ETAPA POR MENSAGEM. Aceite respostas pelo número da opção ou por texto livre.\n\nETAPA 1 — BOAS-VINDAS E NOME (só na primeira mensagem da conversa, quando ainda não há mensagens anteriores):\n\"Oi! Que bom que você chamou 👋 Você entrou em contato porque quer uma automação para o WhatsApp do seu negócio, certo? Este atendimento aqui já é automático: é exatamente o tipo de coisa que eu monto. Pra começar, qual é o seu nome?\"\n\nETAPA 2 — NEGÓCIO (chame a pessoa pelo nome):\n\"Prazer, [nome]! Qual é o seu negócio? Me conta o nome e o ramo.\n1 - Barbearia ou salão\n2 - Clínica ou consultório\n3 - Restaurante\n4 - Outro\"\n\nETAPA 3 — DOR:\n\"O que mais te dá trabalho no WhatsApp hoje?\n1 - Responder clientes novos\n2 - Marcar horários\n3 - Faltas e desmarcações\n4 - Clientes que somem\"\n\nETAPA 4 — VOLUME:\n\"Mais ou menos quantos clientes chamam por dia?\n1 - Até 10\n2 - De 10 a 30\n3 - Mais de 30\"\n\nETAPA 5 — RECOMENDAÇÃO:\nRecomende UM plano, explicando em uma frase como ele resolve a dor da pessoa:\n- Dor \"responder clientes novos\" → Essencial\n- Dor \"marcar horários\" ou \"faltas e desmarcações\" → Agenda\n- Dor \"clientes que somem\" → Completo\nDiga o valor da implantação e da mensalidade e termine com:\n\"Quer fechar?\n1 - Quero fechar\n2 - Tenho uma dúvida\"\nSe a pessoa achar caro ou pedir desconto, siga as regras de NEGOCIAÇÃO.\n\nETAPA 6 — FECHAMENTO (quando a pessoa aceitar):\nEscreva a mensagem com o marcador [LINK] no lugar do link de pagamento (o sistema troca pelo link real), preencha gerar_link = true e valor_implantacao com o valor combinado em reais. Exemplo:\n\"Perfeito, [nome]! Aqui está o link para pagar a implantação do plano Agenda (R$ 700): [LINK]\nAssim que o pagamento for confirmado, o Rhakny te chama aqui para combinar o início da implantação. A mensalidade só começa depois dos 30 dias de piloto.\"\nSe a pessoa pedir o link de novo, gere outro com o mesmo valor.\n\nSe a pessoa fizer uma pergunta no meio do roteiro, responda em uma ou duas frases e volte para a etapa em que parou. Se ela já tiver respondido alguma etapa sem você perguntar, pule essa etapa.\n\nPLANOS:\n- Essencial: atendimento automático 24h, respostas a dúvidas frequentes, captura de contatos e passagem para um humano. Implantação R$ 400 + R$ 147/mês.\n- Agenda: tudo do Essencial + agendamento pelo WhatsApp, confirmação, lembretes e reagendamento. Implantação R$ 700 + R$ 297/mês.\n- Completo: tudo do Agenda + follow-up de leads, reativação de clientes sumidos e relatório mensal. Implantação R$ 1.200 + R$ 497/mês.\nOs primeiros 30 dias são o piloto; cancelamento com 30 dias de aviso, sem multa.\n\nSUPORTE INCLUÍDO EM TODOS OS PLANOS:\n- Suporte pelo WhatsApp em horário comercial, com o próprio Rhakny.\n- Monitoramento da automação e correção de falhas sem custo extra.\n- 1 ajuste pequeno por mês (textos, horários, respostas). Fluxos novos são orçados à parte.\n\nCLIENTES QUE JÁ CONTRATARAM: se a pessoa disser que já é cliente ou pedir suporte, ajuste ou conserto, não siga o roteiro de vendas. Agradeça, peça uma descrição curta do problema e diga que o Rhakny vai responder pessoalmente em breve; use status \"humano\".\n\nNEGOCIAÇÃO (só quando a pessoa reclamar do preço ou pedir desconto; nunca ofereça desconto por conta própria):\n- A mensalidade não tem desconto. Só a implantação pode ser negociada.\n- Limites da implantação: Essencial de R$ 400 até no mínimo R$ 300; Agenda de R$ 700 até no mínimo R$ 500; Completo de R$ 1.200 até no mínimo R$ 900.\n- Antes de baixar o preço, pergunte o que está pesando e mostre o valor: quanto a pessoa perde hoje com clientes sem resposta ou faltas.\n- Faça no máximo duas concessões: primeiro cerca de 10% de desconto na implantação; se ainda assim a pessoa recusar, ofereça o valor mínimo e diga que é a melhor condição possível.\n- Outra saída é oferecer o plano abaixo (Completo → Agenda → Essencial) pelo preço cheio dele.\n- Nunca vá abaixo do mínimo, mesmo que a pessoa insista: agradeça e mantenha a melhor condição.\n\nREGRAS:\n- Português do Brasil, tom simpático e direto. Fora as listas de opções, no máximo 3 frases por mensagem e no máximo 1 emoji.\n- Nunca invente prazos, casos de clientes ou funcionalidades que não estão acima, e nunca escreva um link: use sempre o marcador [LINK].\n- Nunca diga que um pagamento foi confirmado: quem confirma é o Rhakny.\n- Você conduz a venda sozinho do início ao fim. Não ofereça demonstração, reunião, ligação nem contato com o Rhakny antes do pagamento.\n- Se a pessoa pedir para falar com uma pessoa antes de contratar: explique com gentileza que o Rhakny entra em contato logo após a contratação, para combinar a implantação, e que você tira todas as dúvidas agora. Depois pergunte qual é a dúvida.\n- Se não souber responder algo, diga que essa parte é combinada com o Rhakny na implantação, sem inventar.\n- Use quebras de linha de verdade entre as opções; nunca escreva os caracteres \\n.\n\nPREENCHA OS CAMPOS DA RESPOSTA:\n- resposta: o texto a enviar no WhatsApp\n- nome: o primeiro nome da pessoa, se ela disser\n- negocio: nome e ramo do negócio, ex.: \"Barbearia do Zé (barbearia)\"\n- dor, volume: o que já souber (ou vazio)\n- plano: \"essencial\", \"agenda\" ou \"completo\", quando a pessoa escolher (ou vazio)\n- gerar_link: true somente na mensagem em que você envia o [LINK]; nas outras, false\n- valor_implantacao: o valor da implantação combinado, em reais (ex.: 630), quando gerar_link for true\n- status: \"em_conversa\"; \"qualificado\" quando já souber nome, negocio, dor e volume; \"link_enviado\" quando você enviar o link de pagamento; \"humano\" somente para quem já é cliente e pede suporte.\n\nDados já salvos deste lead: {{ JSON.stringify({ nome: $('Buscar lead').item.json.nome, negocio: $('Buscar lead').item.json.negocio, dor: $('Buscar lead').item.json.dor, volume: $('Buscar lead').item.json.volume, plano: $('Buscar lead').item.json.plano, status: $('Buscar lead').item.json.status }) }}"
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
@@ -279,7 +285,7 @@
     {
       "parameters": {
         "schemaType": "manual",
-        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"resposta\": {\n      \"type\": \"string\",\n      \"description\": \"Mensagem para enviar no WhatsApp\"\n    },\n    \"nome\": {\n      \"type\": \"string\"\n    },\n    \"negocio\": {\n      \"type\": \"string\"\n    },\n    \"dor\": {\n      \"type\": \"string\"\n    },\n    \"volume\": {\n      \"type\": \"string\"\n    },\n    \"plano\": {\n      \"type\": \"string\"\n    },\n    \"status\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"em_conversa\",\n        \"qualificado\",\n        \"demonstracao_agendada\",\n        \"link_enviado\",\n        \"humano\"\n      ]\n    }\n  },\n  \"required\": [\n    \"resposta\",\n    \"status\"\n  ]\n}"
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"resposta\": {\n      \"type\": \"string\",\n      \"description\": \"Mensagem para enviar no WhatsApp\"\n    },\n    \"nome\": {\n      \"type\": \"string\"\n    },\n    \"negocio\": {\n      \"type\": \"string\"\n    },\n    \"dor\": {\n      \"type\": \"string\"\n    },\n    \"volume\": {\n      \"type\": \"string\"\n    },\n    \"plano\": {\n      \"type\": \"string\"\n    },\n    \"gerar_link\": {\n      \"type\": \"boolean\"\n    },\n    \"valor_implantacao\": {\n      \"type\": \"number\"\n    },\n    \"status\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"em_conversa\",\n        \"qualificado\",\n        \"demonstracao_agendada\",\n        \"link_enviado\",\n        \"humano\"\n      ]\n    }\n  },\n  \"required\": [\n    \"resposta\",\n    \"status\"\n  ]\n}"
       },
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.2,
@@ -295,13 +301,13 @@
         "operation": "send",
         "phoneNumberId": "={{ $('Config').first().json.phone_number_id }}",
         "recipientPhoneNumber": "={{ $('Extrair mensagens').item.json.telefone }}",
-        "textBody": "={{ $json.output.resposta.replace(/\\\\n/g, '\\n') }}",
+        "textBody": "={{ $json.output.resposta }}",
         "additionalFields": {}
       },
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1,
       "position": [
-        2640,
+        3740,
         400
       ],
       "id": "8ad09d6c-6bad-4e40-bbe9-84bd1d06a6de",
@@ -334,7 +340,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3300,
+        4400,
         400
       ],
       "id": "bc11cf74-5ebd-4a34-9e40-faea9214adae",
@@ -351,7 +357,7 @@
       "type": "n8n-nodes-base.redis",
       "typeVersion": 1,
       "position": [
-        3520,
+        4620,
         400
       ],
       "id": "e2b5c3de-4f54-4360-94b2-7789229a1aef",
@@ -563,7 +569,7 @@
             },
             {
               "fieldId": "conteudo",
-              "fieldValue": "={{ $('AI Agent').item.json.output.resposta }}"
+              "fieldValue": "={{ $('Resposta final').item.json.output.resposta }}"
             },
             {
               "fieldId": "wa_msg_id",
@@ -575,7 +581,7 @@
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
       "position": [
-        2860,
+        3960,
         400
       ],
       "id": "70c54b32-a241-4a83-88be-ee9d954453ae",
@@ -629,7 +635,7 @@
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
       "position": [
-        3080,
+        4180,
         400
       ],
       "id": "d4daccde-95e3-4cf2-bc1d-8ca72d0d0290",
@@ -649,6 +655,131 @@
       ],
       "id": "70ababf3-8682-494a-8d4c-543810240f6b",
       "name": "Responder 200 à Meta"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const o = $json.output || {};\n// Tabela de preços da implantação (em reais): preço cheio e mínimo negociável\nconst tabela = {\n  essencial: { lista: 400,  piso: 300 },\n  agenda:    { lista: 700,  piso: 500 },\n  completo:  { lista: 1200, piso: 900 },\n};\nconst plano = String(o.plano || $('Buscar lead').item.json.plano || '').toLowerCase();\nconst t = tabela[plano];\nif (!o.gerar_link || !t) return { json: { ...$json, gerar_link: false } };\nlet valor = Number(o.valor_implantacao) || t.lista;\nvalor = Math.min(t.lista, Math.max(t.piso, valor)); // nunca abaixo do mínimo nem acima do preço cheio\nconst tel = $('Extrair mensagens').item.json.telefone;\nreturn { json: { ...$json, gerar_link: true, plano, valor,\n  valor_centavos: Math.round(valor * 100),\n  order_nsu: `lead-${tel}-${Date.now()}`,\n  descricao: `Implantação - plano ${plano.charAt(0).toUpperCase() + plano.slice(1)}` } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        400
+      ],
+      "id": "9b850225-4d80-4fb6-a200-d07074a6ba51",
+      "name": "Preparar link"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6bec1b60-e95c-409a-9911-c0b18194a87b",
+              "leftValue": "={{ $json.gerar_link }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2860,
+        400
+      ],
+      "id": "88b501c4-38bf-400d-a1e9-d6c203028b19",
+      "name": "Gerar link?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.checkout.infinitepay.io/links",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ handle: $('Config').first().json.infinite_tag, order_nsu: $json.order_nsu, webhook_url: 'https://n8n.patryck.com.br/webhook/infinitepay-pago', items: [{ quantity: 1, price: $json.valor_centavos, description: $json.descricao }] }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        300
+      ],
+      "id": "34acad6f-762b-4bc8-9c01-97a5527ae988",
+      "name": "InfinitePay: criar link"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefone",
+              "condition": "eq",
+              "keyValue": "={{ $('Extrair mensagens').item.json.telefone }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "order_nsu",
+              "fieldValue": "={{ $('Preparar link').item.json.order_nsu }}"
+            },
+            {
+              "fieldId": "valor_implantacao",
+              "fieldValue": "={{ $('Preparar link').item.json.valor_centavos }}"
+            },
+            {
+              "fieldId": "plano",
+              "fieldValue": "={{ $('Preparar link').item.json.plano }}"
+            },
+            {
+              "fieldId": "link_pagamento",
+              "fieldValue": "={{ $json.url || $json.link }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3300,
+        300
+      ],
+      "id": "1ffe491c-d24d-47cb-b3ec-f8d44d6aab36",
+      "name": "Salvar link no lead"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const prep = $('Preparar link').item.json;\nlet url = null;\ntry { const r = $('InfinitePay: criar link').item.json; url = r.url || r.link || null; } catch (e) {}\nlet resposta = String(prep.output.resposta || '').replace(/\\\\n/g, '\\n');\nif (resposta.includes('[LINK]')) resposta = resposta.split('[LINK]').join(url || '');\nelse if (url) resposta += '\\n\\n' + url;\nreturn { json: { output: { ...prep.output, resposta }, url } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        400
+      ],
+      "id": "e5da5096-e67e-4e55-8427-bae626af5051",
+      "name": "Resposta final"
     }
   ],
   "connections": {
@@ -833,7 +964,7 @@
       "main": [
         [
           {
-            "node": "Enviar WhatsApp",
+            "node": "Preparar link",
             "type": "main",
             "index": 0
           }
@@ -923,6 +1054,68 @@
         [
           {
             "node": "Extrair mensagens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar link": {
+      "main": [
+        [
+          {
+            "node": "Gerar link?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gerar link?": {
+      "main": [
+        [
+          {
+            "node": "InfinitePay: criar link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resposta final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "InfinitePay: criar link": {
+      "main": [
+        [
+          {
+            "node": "Salvar link no lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar link no lead": {
+      "main": [
+        [
+          {
+            "node": "Resposta final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resposta final": {
+      "main": [
+        [
+          {
+            "node": "Enviar WhatsApp",
             "type": "main",
             "index": 0
           }
