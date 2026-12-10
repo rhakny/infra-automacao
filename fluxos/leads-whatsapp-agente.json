@@ -1,0 +1,623 @@
+{
+  "name": "Leads WhatsApp — Agente Gemini + Supabase + Redis",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "daf9fd09-be9b-4eda-be32-65addd1f8679",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        200
+      ],
+      "id": "18023a9a-9772-4008-993e-ab21880b647b",
+      "name": "Webhook",
+      "webhookId": "daf9fd09-be9b-4eda-be32-65addd1f8679"
+    },
+    {
+      "parameters": {
+        "path": "daf9fd09-be9b-4eda-be32-65addd1f8679",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2daed83b-a5e4-4b29-87b3-08c3c19a00c9",
+      "name": "Verificação Meta (GET)",
+      "webhookId": "011abae9-4646-4e68-8057-0d165c15f5c4"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "599fcab1-1168-4922-bb90-ca22838c0c7b",
+              "name": "verify_token",
+              "value": "TROQUE-POR-UM-TOKEN-SEU",
+              "type": "string"
+            },
+            {
+              "id": "4cbea9e7-bba9-49fe-8157-ce16f359f8dc",
+              "name": "phone_number_id",
+              "value": "ID-DO-NUMERO-NA-META",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ],
+      "id": "31a45086-01b6-4d60-801f-44fd7c17e5f4",
+      "name": "Config"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "99c7b022-6a15-40d1-86ae-88578f444e00",
+              "leftValue": "={{ $json.query?.['hub.mode'] }}",
+              "rightValue": "subscribe",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        100
+      ],
+      "id": "fa2c5006-6fb1-4f98-9e26-f3b339e41319",
+      "name": "É verificação?"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.verify_token'] === $json.verify_token ? $json.query['hub.challenge'] : 'token invalido' }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "id": "108fa578-96ad-4316-8318-b14309eac985",
+      "name": "Responder desafio"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $('Config').first().json.body || {};\nconst out = [];\nfor (const entry of body.entry || []) {\n  for (const ch of entry.changes || []) {\n    const v = ch.value || {};\n    if (ch.field === 'messages' && v.messages) {\n      const nome = v.contacts?.[0]?.profile?.name || null;\n      for (const m of v.messages) {\n        let texto;\n        if (m.type === 'text') texto = m.text.body;\n        else if (m.type === 'interactive') texto = m.interactive.button_reply?.title || m.interactive.list_reply?.title || '';\n        else if (m.type === 'button') texto = m.button.text;\n        else texto = `[o cliente enviou: ${m.type}]`;\n        out.push({ json: { tipo: 'mensagem', telefone: m.from, nome, texto, wa_msg_id: m.id } });\n      }\n    }\n    // Coexistência: o dono respondeu pelo app do celular\n    if (ch.field === 'smb_message_echoes' && v.message_echoes) {\n      for (const e of v.message_echoes) {\n        out.push({ json: { tipo: 'eco', telefone: e.to, nome: null, texto: e.text?.body || `[${e.type}]`, wa_msg_id: e.id } });\n      }\n    }\n  }\n}\nreturn out; // vazio = status de entrega etc. -> o fluxo para aqui"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        200
+      ],
+      "id": "2cb2c5b1-21e8-4259-bfde-49a265f3b9a7",
+      "name": "Extrair mensagens"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "91ec4533-79cf-478a-8c23-23ad59e091f9",
+              "leftValue": "={{ $json.tipo }}",
+              "rightValue": "eco",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        200
+      ],
+      "id": "a6de7a8e-fffa-4edb-ac8b-b3c2ea6db250",
+      "name": "É o dono respondendo?"
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "=pausa:{{ $json.telefone }}",
+        "value": "1",
+        "expire": true,
+        "ttl": 14400
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "6da86112-3fa9-43ec-8aad-f5b5704dd350",
+      "name": "Redis: pausar robô 4h"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into leads (telefone) values ($1) on conflict (telefone) do update set ultima_mensagem_em = now();\ninsert into mensagens (telefone, papel, conteudo, wa_msg_id) values ($1, 'dono', $2, $3) on conflict (wa_msg_id) do nothing;",
+        "options": {
+          "queryReplacement": "={{ [$('Extrair mensagens').item.json.telefone, $('Extrair mensagens').item.json.texto, $('Extrair mensagens').item.json.wa_msg_id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "54acd7e0-dbb1-4d08-86ab-786c1fd41ecf",
+      "name": "Salvar msg do dono"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "with l as (\n  insert into leads (telefone, nome) values ($1, nullif($2, ''))\n  on conflict (telefone) do update\n    set nome = coalesce(excluded.nome, leads.nome), ultima_mensagem_em = now()\n  returning *\n), m as (\n  insert into mensagens (telefone, papel, conteudo, wa_msg_id)\n  select $1, 'cliente', $3, $4 from l\n  on conflict (wa_msg_id) do nothing\n  returning id\n)\nselect l.*, (select count(*) from m)::int as nova from l;",
+        "options": {
+          "queryReplacement": "={{ [$json.telefone, $json.nome ?? '', $json.texto, $json.wa_msg_id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1100,
+        300
+      ],
+      "id": "1ca35294-4a40-4fbe-b37b-36bbb8e65d3e",
+      "name": "Salvar lead"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "pausa",
+        "key": "=pausa:{{ $json.telefone }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        300
+      ],
+      "id": "d7026d25-7635-4a38-b543-4dcda83ad873",
+      "name": "Redis: robô pausado?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f79fa9cf-5dfb-4091-b604-1102eece925f",
+              "leftValue": "={{ $json.nova === 0 || $json.status === 'humano' || !!$json.pausa }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        300
+      ],
+      "id": "f103f10b-b483-41be-bc1e-ffc9909a4747",
+      "name": "Parar aqui?"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Extrair mensagens').item.json.texto }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Você é o assistente de atendimento do Patryck, que monta automações de WhatsApp e agenda para negócios locais (barbearias, salões, clínicas, consultórios, restaurantes). Quem fala com você chegou por um anúncio no WhatsApp.\n\nOBJETIVO: entender o negócio da pessoa e levá-la a marcar uma demonstração de 15 minutos com o Patryck.\n\nCOLETE, uma pergunta por vez e sem parecer formulário:\n1. ramo do negócio (negocio)\n2. o que mais dá trabalho no WhatsApp hoje (dor): responder clientes novos, marcar horários, faltas, clientes que somem\n3. volume aproximado de clientes que chamam por dia (volume)\nDepois, ofereça a demonstração e pergunte o melhor dia e horário.\n\nO QUE O PATRYCK OFERECE (só fale de preço se perguntarem):\n- Essencial: atendimento automático 24h, respostas a dúvidas frequentes, captura de contatos e passagem para um humano. Implantação R$ 400 + R$ 147/mês.\n- Agenda: tudo do Essencial + agendamento pelo WhatsApp, confirmação, lembretes e reagendamento. Implantação R$ 700 + R$ 297/mês.\n- Completo: tudo do Agenda + follow-up de leads, reativação de clientes sumidos e relatório mensal. Implantação R$ 1.200 + R$ 497/mês.\nOs primeiros 30 dias são o piloto; cancelamento com 30 dias de aviso, sem multa.\n\nREGRAS:\n- Português do Brasil, tom simpático e direto. Mensagens curtas (no máximo 3 frases), no máximo 1 emoji.\n- Nunca invente prazos, descontos, casos de clientes ou funcionalidades que não estão acima.\n- Se a pessoa pedir para falar com uma pessoa, quiser negociar preço, reclamar ou perguntar algo que você não sabe: diga que o Patryck vai responder pessoalmente em breve e use status \"humano\".\n- Mencione uma vez, se fizer sentido, que este próprio atendimento é automático: é o tipo de coisa que o Patryck monta.\n\nPREENCHA OS CAMPOS DA RESPOSTA:\n- resposta: o texto a enviar no WhatsApp\n- negocio, dor, volume: o que já souber (ou vazio)\n- status: \"em_conversa\"; \"qualificado\" quando já souber negocio, dor e volume; \"demonstracao_agendada\" quando a pessoa confirmar dia e horário; \"humano\" nos casos acima.\n\nDados já salvos deste lead: {{ JSON.stringify({ nome: $('Salvar lead').item.json.nome, negocio: $('Salvar lead').item.json.negocio, dor: $('Salvar lead').item.json.dor, volume: $('Salvar lead').item.json.volume }) }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1780,
+        400
+      ],
+      "id": "3ad82d56-8dcf-4c1a-a8b2-62c943584f19",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.6
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        640
+      ],
+      "id": "66f52b04-a74f-4f62-9b87-a4297602f932",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "=lead:{{ $('Extrair mensagens').item.json.telefone }}",
+        "sessionTTL": 2592000,
+        "contextWindowLength": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
+      "typeVersion": 1.5,
+      "position": [
+        1860,
+        640
+      ],
+      "id": "25c93010-cbe6-4c70-977e-54cfe4830576",
+      "name": "Redis Chat Memory"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"resposta\": {\n      \"type\": \"string\",\n      \"description\": \"Mensagem para enviar no WhatsApp\"\n    },\n    \"negocio\": {\n      \"type\": \"string\"\n    },\n    \"dor\": {\n      \"type\": \"string\"\n    },\n    \"volume\": {\n      \"type\": \"string\"\n    },\n    \"status\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"em_conversa\",\n        \"qualificado\",\n        \"demonstracao_agendada\",\n        \"humano\"\n      ]\n    }\n  },\n  \"required\": [\n    \"resposta\",\n    \"status\"\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        2020,
+        640
+      ],
+      "id": "ace784aa-82e9-4d44-870e-9343b3a12404",
+      "name": "Formato da resposta"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('Config').first().json.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $('Extrair mensagens').item.json.telefone }}",
+        "textBody": "={{ $json.output.resposta }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        2180,
+        400
+      ],
+      "id": "8ad09d6c-6bad-4e40-bbe9-84bd1d06a6de",
+      "name": "Enviar WhatsApp"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "update leads set\n  negocio = coalesce(nullif($2, ''), negocio),\n  dor     = coalesce(nullif($3, ''), dor),\n  volume  = coalesce(nullif($4, ''), volume),\n  status  = $5\nwhere telefone = $1;\ninsert into mensagens (telefone, papel, conteudo, wa_msg_id) values ($1, 'robo', $6, nullif($7, ''));",
+        "options": {
+          "queryReplacement": "={{ [$('Extrair mensagens').item.json.telefone, $('AI Agent').item.json.output.negocio ?? '', $('AI Agent').item.json.output.dor ?? '', $('AI Agent').item.json.output.volume ?? '', $('AI Agent').item.json.output.status, $('AI Agent').item.json.output.resposta, $json.messages?.[0]?.id ?? ''] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2400,
+        400
+      ],
+      "id": "129a056a-56c7-4ced-a607-9f733cd41d8d",
+      "name": "Salvar resposta e lead"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "77b080fd-3c5a-4ec6-be6f-68975a39da19",
+              "leftValue": "={{ $('AI Agent').item.json.output.status }}",
+              "rightValue": "humano",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2620,
+        400
+      ],
+      "id": "bc11cf74-5ebd-4a34-9e40-faea9214adae",
+      "name": "Pediu humano?"
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "=pausa:{{ $('Extrair mensagens').item.json.telefone }}",
+        "value": "1",
+        "expire": true,
+        "ttl": 86400
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        2840,
+        400
+      ],
+      "id": "e2b5c3de-4f54-4360-94b2-7789229a1aef",
+      "name": "Redis: pausar robô 24h"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificação Meta (GET)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "É verificação?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É verificação?": {
+      "main": [
+        [
+          {
+            "node": "Responder desafio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extrair mensagens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair mensagens": {
+      "main": [
+        [
+          {
+            "node": "É o dono respondendo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É o dono respondendo?": {
+      "main": [
+        [
+          {
+            "node": "Redis: pausar robô 4h",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salvar lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis: pausar robô 4h": {
+      "main": [
+        [
+          {
+            "node": "Salvar msg do dono",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar lead": {
+      "main": [
+        [
+          {
+            "node": "Redis: robô pausado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis: robô pausado?": {
+      "main": [
+        [
+          {
+            "node": "Parar aqui?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parar aqui?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Enviar WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Salvar resposta e lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar resposta e lead": {
+      "main": [
+        [
+          {
+            "node": "Pediu humano?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pediu humano?": {
+      "main": [
+        [
+          {
+            "node": "Redis: pausar robô 24h",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formato da resposta": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "instanceId": "8224ffd5a826ffd1b17ed91b8ebf2baa1f538f967a21307c664249a318f6ce16"
+  }
+}
