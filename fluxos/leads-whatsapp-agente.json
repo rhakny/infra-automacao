@@ -4,8 +4,9 @@
     {
       "parameters": {
         "httpMethod": "POST",
-        "path": "daf9fd09-be9b-4eda-be32-65addd1f8679",
-        "options": {}
+        "path": "receber-mensagem",
+        "options": {},
+        "responseMode": "responseNode"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.3,
@@ -19,7 +20,7 @@
     },
     {
       "parameters": {
-        "path": "daf9fd09-be9b-4eda-be32-65addd1f8679",
+        "path": "receber-mensagem",
         "responseMode": "responseNode",
         "options": {}
       },
@@ -119,7 +120,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        660,
+        880,
         200
       ],
       "id": "2cb2c5b1-21e8-4259-bfde-49a265f3b9a7",
@@ -625,6 +626,21 @@
       ],
       "id": "d4daccde-95e3-4cf2-bc1d-8ca72d0d0290",
       "name": "Atualizar lead"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "ok",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        320
+      ],
+      "id": "70ababf3-8682-494a-8d4c-543810240f6b",
+      "name": "Responder 200 à Meta"
     }
   ],
   "connections": {
@@ -672,7 +688,7 @@
         ],
         [
           {
-            "node": "Extrair mensagens",
+            "node": "Responder 200 à Meta",
             "type": "main",
             "index": 0
           }
@@ -889,6 +905,17 @@
           {
             "node": "AI Agent",
             "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder 200 à Meta": {
+      "main": [
+        [
+          {
+            "node": "Extrair mensagens",
+            "type": "main",
             "index": 0
           }
         ]
