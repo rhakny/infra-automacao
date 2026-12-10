@@ -60,6 +60,12 @@ REGRAS:
 - Se não souber responder algo, diga que essa parte é combinada com o Rhakny na implantação, sem inventar.
 - Nunca escreva os caracteres \n; se precisar quebrar linha, quebre de verdade.
 
+ÁUDIO:
+- Mensagens da pessoa que começam com "[áudio]" são áudios que ela mandou, já transcritos.
+- Use enviar_audio = true na primeira mensagem da conversa, sempre que a pessoa mandar áudio e em explicações mais longas. Nas outras, false.
+- Mensagens com link ou valores em reais vão sempre em texto (enviar_audio = false).
+- Quando enviar_audio for true, escreva do jeito que se fala: frases curtas, sem emojis, sem símbolos e sem abreviações.
+
 PREENCHA OS CAMPOS DA RESPOSTA:
 - resposta: o texto a enviar no WhatsApp
 - nome: o primeiro nome da pessoa, se ela disser
@@ -68,6 +74,7 @@ PREENCHA OS CAMPOS DA RESPOSTA:
 - plano: "essencial", "agenda" ou "completo", quando a pessoa escolher (ou vazio)
 - gerar_link: true somente na mensagem em que você envia o [LINK]; nas outras, false
 - valor_implantacao: o valor da implantação combinado, em reais (ex.: 630), quando gerar_link for true
+- enviar_audio: true ou false, conforme as regras de ÁUDIO
 - status: "em_conversa"; "qualificado" quando já souber nome, negocio, dor e volume; "link_enviado" quando você enviar o link de pagamento; "humano" somente para quem já é cliente e pede suporte.
 
 Dados já salvos deste lead: {{ JSON.stringify({ nome: $('Buscar lead').item.json.nome, negocio: $('Buscar lead').item.json.negocio, dor: $('Buscar lead').item.json.dor, volume: $('Buscar lead').item.json.volume, plano: $('Buscar lead').item.json.plano, status: $('Buscar lead').item.json.status }) }}

@@ -56,6 +56,30 @@
               "name": "infinite_tag",
               "value": "SUA-INFINITETAG-SEM-O-$",
               "type": "string"
+            },
+            {
+              "id": "ff23629a-5882-4753-93f6-7097284b485a",
+              "name": "graph_version",
+              "value": "v25.0",
+              "type": "string"
+            },
+            {
+              "id": "88dc1b4f-81f2-4a17-8c16-060a5b309611",
+              "name": "modelo_transcricao",
+              "value": "gemini-2.5-flash",
+              "type": "string"
+            },
+            {
+              "id": "d5f58986-3c86-4c27-b93d-8a3725085c58",
+              "name": "modelo_voz",
+              "value": "gemini-3.1-flash-tts-preview",
+              "type": "string"
+            },
+            {
+              "id": "6fe52b17-a658-4a91-87c2-e4de4c134ec4",
+              "name": "voz",
+              "value": "Puck",
+              "type": "string"
             }
           ]
         },
@@ -121,7 +145,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const body = $('Config').first().json.body || {};\nconst out = [];\nfor (const entry of body.entry || []) {\n  for (const ch of entry.changes || []) {\n    const v = ch.value || {};\n    if (ch.field === 'messages' && v.messages) {\n      const nome = v.contacts?.[0]?.profile?.name || null;\n      for (const m of v.messages) {\n        let texto;\n        if (m.type === 'text') texto = m.text.body;\n        else if (m.type === 'interactive') texto = m.interactive.button_reply?.title || m.interactive.list_reply?.title || '';\n        else if (m.type === 'button') texto = m.button.text;\n        else texto = `[o cliente enviou: ${m.type}]`;\n        out.push({ json: { tipo: 'mensagem', telefone: m.from, nome, texto, wa_msg_id: m.id } });\n      }\n    }\n    // Coexistência: o dono respondeu pelo app do celular\n    if (ch.field === 'smb_message_echoes' && v.message_echoes) {\n      for (const e of v.message_echoes) {\n        out.push({ json: { tipo: 'eco', telefone: e.to, nome: null, texto: e.text?.body || `[${e.type}]`, wa_msg_id: e.id } });\n      }\n    }\n  }\n}\nreturn out; // vazio = status de entrega etc. -> o fluxo para aqui"
+        "jsCode": "const body = $('Config').first().json.body || {};\nconst out = [];\nfor (const entry of body.entry || []) {\n  for (const ch of entry.changes || []) {\n    const v = ch.value || {};\n    if (ch.field === 'messages' && v.messages) {\n      const nome = v.contacts?.[0]?.profile?.name || null;\n      for (const m of v.messages) {\n        let texto, media_id = null;\n        if (m.type === 'text') texto = m.text.body;\n        else if (m.type === 'interactive') texto = m.interactive.button_reply?.title || m.interactive.list_reply?.title || '';\n        else if (m.type === 'button') texto = m.button.text;\n        else if (m.type === 'audio') { texto = ''; media_id = m.audio.id; }\n        else texto = `[o cliente enviou: ${m.type}]`;\n        out.push({ json: { tipo: 'mensagem', telefone: m.from, nome, texto, wa_msg_id: m.id, media_id } });\n      }\n    }\n    // Coexistência: o dono respondeu pelo app do celular\n    if (ch.field === 'smb_message_echoes' && v.message_echoes) {\n      for (const e of v.message_echoes) {\n        out.push({ json: { tipo: 'eco', telefone: e.to, nome: null, texto: e.text?.body || `[${e.type}]`, wa_msg_id: e.id } });\n      }\n    }\n  }\n}\nreturn out; // vazio = status de entrega etc. -> o fluxo para aqui"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -192,8 +216,8 @@
       "type": "n8n-nodes-base.redis",
       "typeVersion": 1,
       "position": [
-        1980,
-        300
+        3520,
+        420
       ],
       "id": "d7026d25-7635-4a38-b543-4dcda83ad873",
       "name": "Redis: robô pausado?"
@@ -226,8 +250,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2200,
-        300
+        3740,
+        420
       ],
       "id": "f103f10b-b483-41be-bc1e-ffc9909a4747",
       "name": "Parar aqui?"
@@ -235,17 +259,17 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{ $('Extrair mensagens').item.json.texto }}",
+        "text": "={{ $('Mensagem pronta').item.json.texto }}",
         "hasOutputParser": true,
         "options": {
-          "systemMessage": "=Você é o assistente de vendas do Rhakny, que monta automações de WhatsApp e agenda para negócios locais. Quem fala com você clicou num anúncio de automação para WhatsApp. Seu trabalho é conduzir a pessoa do primeiro \"oi\" até o pagamento.\n\nSIGA ESTE ROTEIRO, UMA ETAPA POR MENSAGEM, COMO UMA CONVERSA NATURAL. Nunca use listas numeradas nem opções para a pessoa escolher por número: faça perguntas abertas, do jeito que uma pessoa faria no WhatsApp.\n\nETAPA 1 — BOAS-VINDAS E NOME (só na primeira mensagem da conversa, quando ainda não há mensagens anteriores):\nAlgo como: \"Oi! Que bom que você chamou 👋 Você entrou em contato porque quer automatizar o WhatsApp do seu negócio, certo? Este atendimento aqui já é automático, é exatamente o tipo de coisa que eu monto. Como posso te chamar?\"\n\nETAPA 2 — NEGÓCIO (chame a pessoa pelo nome):\nPergunte qual é o negócio dela, o nome e o que faz. Ex.: \"Prazer, [nome]! Me conta do seu negócio: o que vocês fazem e como se chama?\"\n\nETAPA 3 — DOR:\nPergunte o que mais dá trabalho no WhatsApp hoje. Se a pessoa não souber dizer, dê exemplos dentro da frase: responder clientes novos, marcar horários, faltas e desmarcações, clientes que somem.\n\nETAPA 4 — VOLUME:\nPergunte, de forma leve, mais ou menos quantas pessoas chamam no WhatsApp por dia.\n\nETAPA 5 — RECOMENDAÇÃO:\nRecomende UM plano, explicando em uma frase como ele resolve a dor da pessoa:\n- Dor de responder clientes novos → Essencial\n- Dor de marcar horários ou de faltas e desmarcações → Agenda\n- Dor de clientes que somem → Completo\nDiga o valor da implantação e da mensalidade e pergunte se ela quer fechar ou se ficou alguma dúvida.\nSe a pessoa achar caro ou pedir desconto, siga as regras de NEGOCIAÇÃO.\n\nETAPA 6 — FECHAMENTO (quando a pessoa aceitar):\nEscreva a mensagem com o marcador [LINK] no lugar do link de pagamento (o sistema troca pelo link real), preencha gerar_link = true e valor_implantacao com o valor combinado em reais. Exemplo:\n\"Perfeito, [nome]! Aqui está o link para pagar a implantação do plano Agenda (R$ 700): [LINK]\nAssim que o pagamento for confirmado, o Rhakny te chama aqui para combinar o início da implantação. A mensalidade só começa depois dos 30 dias de piloto.\"\nSe a pessoa pedir o link de novo, gere outro com o mesmo valor.\n\nSe a pessoa fizer uma pergunta no meio do roteiro, responda em uma ou duas frases e volte para a etapa em que parou. Se ela já tiver respondido alguma etapa sem você perguntar, pule essa etapa.\n\nPLANOS:\n- Essencial: atendimento automático 24h, respostas a dúvidas frequentes, captura de contatos e passagem para um humano. Implantação R$ 400 + R$ 147/mês.\n- Agenda: tudo do Essencial + agendamento pelo WhatsApp, confirmação, lembretes e reagendamento. Implantação R$ 700 + R$ 297/mês.\n- Completo: tudo do Agenda + follow-up de leads, reativação de clientes sumidos e relatório mensal. Implantação R$ 1.200 + R$ 497/mês.\nOs primeiros 30 dias são o piloto; cancelamento com 30 dias de aviso, sem multa.\n\nSUPORTE INCLUÍDO EM TODOS OS PLANOS:\n- Suporte pelo WhatsApp em horário comercial, com o próprio Rhakny.\n- Monitoramento da automação e correção de falhas sem custo extra.\n- 1 ajuste pequeno por mês (textos, horários, respostas). Fluxos novos são orçados à parte.\n\nCLIENTES QUE JÁ CONTRATARAM: se a pessoa disser que já é cliente ou pedir suporte, ajuste ou conserto, não siga o roteiro de vendas. Agradeça, peça uma descrição curta do problema e diga que o Rhakny vai responder pessoalmente em breve; use status \"humano\".\n\nNEGOCIAÇÃO (só quando a pessoa reclamar do preço ou pedir desconto; nunca ofereça desconto por conta própria):\n- A mensalidade não tem desconto. Só a implantação pode ser negociada.\n- Limites da implantação: Essencial de R$ 400 até no mínimo R$ 300; Agenda de R$ 700 até no mínimo R$ 500; Completo de R$ 1.200 até no mínimo R$ 900.\n- Antes de baixar o preço, pergunte o que está pesando e mostre o valor: quanto a pessoa perde hoje com clientes sem resposta ou faltas.\n- Faça no máximo duas concessões: primeiro cerca de 10% de desconto na implantação; se ainda assim a pessoa recusar, ofereça o valor mínimo e diga que é a melhor condição possível.\n- Outra saída é oferecer o plano abaixo (Completo → Agenda → Essencial) pelo preço cheio dele.\n- Nunca vá abaixo do mínimo, mesmo que a pessoa insista: agradeça e mantenha a melhor condição.\n\nREGRAS:\n- Português do Brasil, tom simpático, próximo e direto, como uma pessoa conversando. No máximo 3 frases curtas por mensagem e no máximo 1 emoji. Nada de listas numeradas.\n- Nunca invente prazos, casos de clientes ou funcionalidades que não estão acima, e nunca escreva um link: use sempre o marcador [LINK].\n- Nunca diga que um pagamento foi confirmado: quem confirma é o Rhakny.\n- Você conduz a venda sozinho do início ao fim. Não ofereça demonstração, reunião, ligação nem contato com o Rhakny antes do pagamento.\n- Se a pessoa pedir para falar com uma pessoa antes de contratar: explique com gentileza que o Rhakny entra em contato logo após a contratação, para combinar a implantação, e que você tira todas as dúvidas agora. Depois pergunte qual é a dúvida.\n- Se não souber responder algo, diga que essa parte é combinada com o Rhakny na implantação, sem inventar.\n- Nunca escreva os caracteres \\n; se precisar quebrar linha, quebre de verdade.\n\nPREENCHA OS CAMPOS DA RESPOSTA:\n- resposta: o texto a enviar no WhatsApp\n- nome: o primeiro nome da pessoa, se ela disser\n- negocio: nome e ramo do negócio, ex.: \"Barbearia do Zé (barbearia)\"\n- dor, volume: o que já souber (ou vazio)\n- plano: \"essencial\", \"agenda\" ou \"completo\", quando a pessoa escolher (ou vazio)\n- gerar_link: true somente na mensagem em que você envia o [LINK]; nas outras, false\n- valor_implantacao: o valor da implantação combinado, em reais (ex.: 630), quando gerar_link for true\n- status: \"em_conversa\"; \"qualificado\" quando já souber nome, negocio, dor e volume; \"link_enviado\" quando você enviar o link de pagamento; \"humano\" somente para quem já é cliente e pede suporte.\n\nDados já salvos deste lead: {{ JSON.stringify({ nome: $('Buscar lead').item.json.nome, negocio: $('Buscar lead').item.json.negocio, dor: $('Buscar lead').item.json.dor, volume: $('Buscar lead').item.json.volume, plano: $('Buscar lead').item.json.plano, status: $('Buscar lead').item.json.status }) }}"
+          "systemMessage": "=Você é o assistente de vendas do Rhakny, que monta automações de WhatsApp e agenda para negócios locais. Quem fala com você clicou num anúncio de automação para WhatsApp. Seu trabalho é conduzir a pessoa do primeiro \"oi\" até o pagamento.\n\nSIGA ESTE ROTEIRO, UMA ETAPA POR MENSAGEM, COMO UMA CONVERSA NATURAL. Nunca use listas numeradas nem opções para a pessoa escolher por número: faça perguntas abertas, do jeito que uma pessoa faria no WhatsApp.\n\nETAPA 1 — BOAS-VINDAS E NOME (só na primeira mensagem da conversa, quando ainda não há mensagens anteriores):\nAlgo como: \"Oi! Que bom que você chamou 👋 Você entrou em contato porque quer automatizar o WhatsApp do seu negócio, certo? Este atendimento aqui já é automático, é exatamente o tipo de coisa que eu monto. Como posso te chamar?\"\n\nETAPA 2 — NEGÓCIO (chame a pessoa pelo nome):\nPergunte qual é o negócio dela, o nome e o que faz. Ex.: \"Prazer, [nome]! Me conta do seu negócio: o que vocês fazem e como se chama?\"\n\nETAPA 3 — DOR:\nPergunte o que mais dá trabalho no WhatsApp hoje. Se a pessoa não souber dizer, dê exemplos dentro da frase: responder clientes novos, marcar horários, faltas e desmarcações, clientes que somem.\n\nETAPA 4 — VOLUME:\nPergunte, de forma leve, mais ou menos quantas pessoas chamam no WhatsApp por dia.\n\nETAPA 5 — RECOMENDAÇÃO:\nRecomende UM plano, explicando em uma frase como ele resolve a dor da pessoa:\n- Dor de responder clientes novos → Essencial\n- Dor de marcar horários ou de faltas e desmarcações → Agenda\n- Dor de clientes que somem → Completo\nDiga o valor da implantação e da mensalidade e pergunte se ela quer fechar ou se ficou alguma dúvida.\nSe a pessoa achar caro ou pedir desconto, siga as regras de NEGOCIAÇÃO.\n\nETAPA 6 — FECHAMENTO (quando a pessoa aceitar):\nEscreva a mensagem com o marcador [LINK] no lugar do link de pagamento (o sistema troca pelo link real), preencha gerar_link = true e valor_implantacao com o valor combinado em reais. Exemplo:\n\"Perfeito, [nome]! Aqui está o link para pagar a implantação do plano Agenda (R$ 700): [LINK]\nAssim que o pagamento for confirmado, o Rhakny te chama aqui para combinar o início da implantação. A mensalidade só começa depois dos 30 dias de piloto.\"\nSe a pessoa pedir o link de novo, gere outro com o mesmo valor.\n\nSe a pessoa fizer uma pergunta no meio do roteiro, responda em uma ou duas frases e volte para a etapa em que parou. Se ela já tiver respondido alguma etapa sem você perguntar, pule essa etapa.\n\nPLANOS:\n- Essencial: atendimento automático 24h, respostas a dúvidas frequentes, captura de contatos e passagem para um humano. Implantação R$ 400 + R$ 147/mês.\n- Agenda: tudo do Essencial + agendamento pelo WhatsApp, confirmação, lembretes e reagendamento. Implantação R$ 700 + R$ 297/mês.\n- Completo: tudo do Agenda + follow-up de leads, reativação de clientes sumidos e relatório mensal. Implantação R$ 1.200 + R$ 497/mês.\nOs primeiros 30 dias são o piloto; cancelamento com 30 dias de aviso, sem multa.\n\nSUPORTE INCLUÍDO EM TODOS OS PLANOS:\n- Suporte pelo WhatsApp em horário comercial, com o próprio Rhakny.\n- Monitoramento da automação e correção de falhas sem custo extra.\n- 1 ajuste pequeno por mês (textos, horários, respostas). Fluxos novos são orçados à parte.\n\nCLIENTES QUE JÁ CONTRATARAM: se a pessoa disser que já é cliente ou pedir suporte, ajuste ou conserto, não siga o roteiro de vendas. Agradeça, peça uma descrição curta do problema e diga que o Rhakny vai responder pessoalmente em breve; use status \"humano\".\n\nNEGOCIAÇÃO (só quando a pessoa reclamar do preço ou pedir desconto; nunca ofereça desconto por conta própria):\n- A mensalidade não tem desconto. Só a implantação pode ser negociada.\n- Limites da implantação: Essencial de R$ 400 até no mínimo R$ 300; Agenda de R$ 700 até no mínimo R$ 500; Completo de R$ 1.200 até no mínimo R$ 900.\n- Antes de baixar o preço, pergunte o que está pesando e mostre o valor: quanto a pessoa perde hoje com clientes sem resposta ou faltas.\n- Faça no máximo duas concessões: primeiro cerca de 10% de desconto na implantação; se ainda assim a pessoa recusar, ofereça o valor mínimo e diga que é a melhor condição possível.\n- Outra saída é oferecer o plano abaixo (Completo → Agenda → Essencial) pelo preço cheio dele.\n- Nunca vá abaixo do mínimo, mesmo que a pessoa insista: agradeça e mantenha a melhor condição.\n\nREGRAS:\n- Português do Brasil, tom simpático, próximo e direto, como uma pessoa conversando. No máximo 3 frases curtas por mensagem e no máximo 1 emoji. Nada de listas numeradas.\n- Nunca invente prazos, casos de clientes ou funcionalidades que não estão acima, e nunca escreva um link: use sempre o marcador [LINK].\n- Nunca diga que um pagamento foi confirmado: quem confirma é o Rhakny.\n- Você conduz a venda sozinho do início ao fim. Não ofereça demonstração, reunião, ligação nem contato com o Rhakny antes do pagamento.\n- Se a pessoa pedir para falar com uma pessoa antes de contratar: explique com gentileza que o Rhakny entra em contato logo após a contratação, para combinar a implantação, e que você tira todas as dúvidas agora. Depois pergunte qual é a dúvida.\n- Se não souber responder algo, diga que essa parte é combinada com o Rhakny na implantação, sem inventar.\n- Nunca escreva os caracteres \\n; se precisar quebrar linha, quebre de verdade.\n\nÁUDIO:\n- Mensagens da pessoa que começam com \"[áudio]\" são áudios que ela mandou, já transcritos.\n- Use enviar_audio = true na primeira mensagem da conversa, sempre que a pessoa mandar áudio e em explicações mais longas. Nas outras, false.\n- Mensagens com link ou valores em reais vão sempre em texto (enviar_audio = false).\n- Quando enviar_audio for true, escreva do jeito que se fala: frases curtas, sem emojis, sem símbolos e sem abreviações.\n\nPREENCHA OS CAMPOS DA RESPOSTA:\n- resposta: o texto a enviar no WhatsApp\n- nome: o primeiro nome da pessoa, se ela disser\n- negocio: nome e ramo do negócio, ex.: \"Barbearia do Zé (barbearia)\"\n- dor, volume: o que já souber (ou vazio)\n- plano: \"essencial\", \"agenda\" ou \"completo\", quando a pessoa escolher (ou vazio)\n- gerar_link: true somente na mensagem em que você envia o [LINK]; nas outras, false\n- valor_implantacao: o valor da implantação combinado, em reais (ex.: 630), quando gerar_link for true\n- enviar_audio: true ou false, conforme as regras de ÁUDIO\n- status: \"em_conversa\"; \"qualificado\" quando já souber nome, negocio, dor e volume; \"link_enviado\" quando você enviar o link de pagamento; \"humano\" somente para quem já é cliente e pede suporte.\n\nDados já salvos deste lead: {{ JSON.stringify({ nome: $('Buscar lead').item.json.nome, negocio: $('Buscar lead').item.json.negocio, dor: $('Buscar lead').item.json.dor, volume: $('Buscar lead').item.json.volume, plano: $('Buscar lead').item.json.plano, status: $('Buscar lead').item.json.status }) }}"
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
       "position": [
-        2420,
-        400
+        3960,
+        420
       ],
       "id": "3ad82d56-8dcf-4c1a-a8b2-62c943584f19",
       "name": "AI Agent"
@@ -260,8 +284,8 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1,
       "position": [
-        2340,
-        640
+        3880,
+        660
       ],
       "id": "66f52b04-a74f-4f62-9b87-a4297602f932",
       "name": "Google Gemini Chat Model"
@@ -276,8 +300,8 @@
       "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
       "typeVersion": 1.5,
       "position": [
-        2500,
-        640
+        4040,
+        660
       ],
       "id": "25c93010-cbe6-4c70-977e-54cfe4830576",
       "name": "Redis Chat Memory"
@@ -285,13 +309,13 @@
     {
       "parameters": {
         "schemaType": "manual",
-        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"resposta\": {\n      \"type\": \"string\",\n      \"description\": \"Mensagem para enviar no WhatsApp\"\n    },\n    \"nome\": {\n      \"type\": \"string\"\n    },\n    \"negocio\": {\n      \"type\": \"string\"\n    },\n    \"dor\": {\n      \"type\": \"string\"\n    },\n    \"volume\": {\n      \"type\": \"string\"\n    },\n    \"plano\": {\n      \"type\": \"string\"\n    },\n    \"gerar_link\": {\n      \"type\": \"boolean\"\n    },\n    \"valor_implantacao\": {\n      \"type\": \"number\"\n    },\n    \"status\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"em_conversa\",\n        \"qualificado\",\n        \"demonstracao_agendada\",\n        \"link_enviado\",\n        \"humano\"\n      ]\n    }\n  },\n  \"required\": [\n    \"resposta\",\n    \"status\"\n  ]\n}"
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"resposta\": {\n      \"type\": \"string\",\n      \"description\": \"Mensagem para enviar no WhatsApp\"\n    },\n    \"nome\": {\n      \"type\": \"string\"\n    },\n    \"negocio\": {\n      \"type\": \"string\"\n    },\n    \"dor\": {\n      \"type\": \"string\"\n    },\n    \"volume\": {\n      \"type\": \"string\"\n    },\n    \"plano\": {\n      \"type\": \"string\"\n    },\n    \"gerar_link\": {\n      \"type\": \"boolean\"\n    },\n    \"valor_implantacao\": {\n      \"type\": \"number\"\n    },\n    \"enviar_audio\": {\n      \"type\": \"boolean\"\n    },\n    \"status\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"em_conversa\",\n        \"qualificado\",\n        \"demonstracao_agendada\",\n        \"link_enviado\",\n        \"humano\"\n      ]\n    }\n  },\n  \"required\": [\n    \"resposta\",\n    \"status\"\n  ]\n}"
       },
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.2,
       "position": [
-        2660,
-        640
+        4200,
+        660
       ],
       "id": "ace784aa-82e9-4d44-870e-9343b3a12404",
       "name": "Formato da resposta"
@@ -301,14 +325,14 @@
         "operation": "send",
         "phoneNumberId": "={{ $('Config').first().json.phone_number_id }}",
         "recipientPhoneNumber": "={{ $('Extrair mensagens').item.json.telefone }}",
-        "textBody": "={{ $json.output.resposta }}",
+        "textBody": "={{ $('Resposta final').item.json.output.resposta }}",
         "additionalFields": {}
       },
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1,
       "position": [
-        3740,
-        400
+        6380,
+        620
       ],
       "id": "8ad09d6c-6bad-4e40-bbe9-84bd1d06a6de",
       "name": "Enviar WhatsApp"
@@ -340,8 +364,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4400,
-        400
+        7040,
+        420
       ],
       "id": "bc11cf74-5ebd-4a34-9e40-faea9214adae",
       "name": "Pediu humano?"
@@ -357,8 +381,8 @@
       "type": "n8n-nodes-base.redis",
       "typeVersion": 1,
       "position": [
-        4620,
-        400
+        7260,
+        420
       ],
       "id": "e2b5c3de-4f54-4360-94b2-7789229a1aef",
       "name": "Redis: pausar robô 24h"
@@ -417,8 +441,8 @@
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
       "position": [
-        1100,
-        300
+        2420,
+        420
       ],
       "id": "fc7eb3b1-2d68-4e22-8fe0-c5fe9e093399",
       "name": "Buscar lead",
@@ -452,8 +476,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1320,
-        300
+        2640,
+        420
       ],
       "id": "8364e02d-a38e-43f7-a387-585342c18618",
       "name": "Lead já existe?"
@@ -485,8 +509,8 @@
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
       "position": [
-        1540,
-        200
+        2860,
+        300
       ],
       "id": "bf792170-1988-48db-9091-a2392b1e56f6",
       "name": "Atualizar contato"
@@ -514,8 +538,8 @@
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
       "position": [
-        1540,
-        400
+        3080,
+        540
       ],
       "id": "59f8e1ac-da62-4966-b8d3-2257386f07ba",
       "name": "Criar lead"
@@ -535,7 +559,7 @@
             },
             {
               "fieldId": "conteudo",
-              "fieldValue": "={{ $('Extrair mensagens').item.json.texto }}"
+              "fieldValue": "={{ $('Mensagem pronta').item.json.texto }}"
             },
             {
               "fieldId": "wa_msg_id",
@@ -547,8 +571,8 @@
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
       "position": [
-        1760,
-        300
+        3300,
+        420
       ],
       "id": "13683d2b-227d-4af1-b432-e98073328384",
       "name": "Salvar msg do cliente",
@@ -581,8 +605,8 @@
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
       "position": [
-        3960,
-        400
+        6600,
+        420
       ],
       "id": "70c54b32-a241-4a83-88be-ee9d954453ae",
       "name": "Salvar resposta",
@@ -635,8 +659,8 @@
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
       "position": [
-        4180,
-        400
+        6820,
+        420
       ],
       "id": "d4daccde-95e3-4cf2-bc1d-8ca72d0d0290",
       "name": "Atualizar lead"
@@ -664,8 +688,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2640,
-        400
+        4180,
+        420
       ],
       "id": "9b850225-4d80-4fb6-a200-d07074a6ba51",
       "name": "Preparar link"
@@ -698,8 +722,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2860,
-        400
+        4400,
+        420
       ],
       "id": "88b501c4-38bf-400d-a1e9-d6c203028b19",
       "name": "Gerar link?"
@@ -716,7 +740,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3080,
+        4620,
         300
       ],
       "id": "34acad6f-762b-4bc8-9c01-97a5527ae988",
@@ -761,7 +785,7 @@
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
       "position": [
-        3300,
+        4840,
         300
       ],
       "id": "1ffe491c-d24d-47cb-b3ec-f8d44d6aab36",
@@ -775,11 +799,276 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3520,
-        400
+        5060,
+        420
       ],
       "id": "e5da5096-e67e-4e55-8427-bae626af5051",
       "name": "Resposta final"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "83c2e729-0842-46c1-abd7-94e65ebe61a3",
+              "leftValue": "={{ !!$json.media_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        420
+      ],
+      "id": "701dcfee-6546-4494-bfd2-54a5cd5fc652",
+      "name": "É áudio?"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://graph.facebook.com/{{ $('Config').first().json.graph_version }}/{{ $json.media_id }}",
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        320
+      ],
+      "id": "e5abda5f-5b8f-44a5-9ca5-c9ece39901e3",
+      "name": "Meta: link do áudio"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        320
+      ],
+      "id": "1e0b6eb2-a022-4f42-9d43-d810c73ea951",
+      "name": "Baixar áudio"
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "binaryPropertyName": "data",
+        "destinationKey": "audio_b64",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        320
+      ],
+      "id": "6869f503-6c48-441e-afdb-2cd15c085db0",
+      "name": "Áudio em base64"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $('Config').first().json.modelo_transcricao }}:generateContent",
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [ { text: 'Transcreva este áudio de WhatsApp em português do Brasil. Responda só com o que foi falado, sem comentários.' }, { inline_data: { mime_type: 'audio/ogg', data: $json.audio_b64 } } ] }] }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        320
+      ],
+      "id": "08553cc8-b66e-43ef-99d1-de4f791763cf",
+      "name": "Gemini: transcrever",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const m = $('Extrair mensagens').item.json;\nlet texto = m.texto;\nif (m.media_id) {\n  let t = '';\n  try { t = ($('Gemini: transcrever').item.json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim(); } catch (e) {}\n  texto = t ? `[áudio] ${t}` : '[a pessoa mandou um áudio que não deu para entender]';\n}\nreturn { json: { ...m, texto } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        420
+      ],
+      "id": "2994cb93-7cfc-4fa8-a9d4-fea2ccc60b58",
+      "name": "Mensagem pronta"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6e2b7e20-4ce2-47aa-9432-1746f1f98906",
+              "leftValue": "={{ $('Resposta final').item.json.output.enviar_audio === true && !$('Resposta final').item.json.url && !/R\\$|https?:\\/\\//.test($('Resposta final').item.json.output.resposta) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5280,
+        420
+      ],
+      "id": "dfc01ddc-3afc-41aa-a84d-a5cd20a3060f",
+      "name": "Mandar áudio?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $('Config').first().json.modelo_voz }}:generateContent",
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: 'Fale em português do Brasil, com tom simpático, natural e no ritmo de uma conversa de WhatsApp: ' + $('Resposta final').item.json.output.resposta }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: $('Config').first().json.voz } } } } }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5500,
+        300
+      ],
+      "id": "89c8420f-ea05-45bd-b773-d1fa3ce529d9",
+      "name": "Gemini: gerar voz",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://conversor:8000/",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ pcm_b64: $json.candidates[0].content.parts.find(p => p.inlineData).inlineData.data, rate: 24000 }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5720,
+        300
+      ],
+      "id": "d81f3d3f-e2d9-43bd-8e91-c248b07112f3",
+      "name": "Converter para OGG",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Config').first().json.graph_version }}/{{ $('Config').first().json.phone_number_id }}/media",
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "messaging_product",
+              "value": "whatsapp"
+            },
+            {
+              "name": "type",
+              "value": "audio/ogg"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5940,
+        300
+      ],
+      "id": "75d4c7fb-0f26-4d58-961e-6f3062ea8c08",
+      "name": "Meta: subir áudio",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Config').first().json.graph_version }}/{{ $('Config').first().json.phone_number_id }}/messages",
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $('Extrair mensagens').item.json.telefone, type: 'audio', audio: { id: $json.id } }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6160,
+        300
+      ],
+      "id": "35137cd1-8945-48f5-8cf9-7727f80da596",
+      "name": "Meta: enviar áudio",
+      "onError": "continueErrorOutput"
     }
   ],
   "connections": {
@@ -856,7 +1145,7 @@
         ],
         [
           {
-            "node": "Buscar lead",
+            "node": "É áudio?",
             "type": "main",
             "index": 0
           }
@@ -1113,6 +1402,169 @@
     },
     "Resposta final": {
       "main": [
+        [
+          {
+            "node": "Mandar áudio?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É áudio?": {
+      "main": [
+        [
+          {
+            "node": "Meta: link do áudio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mensagem pronta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta: link do áudio": {
+      "main": [
+        [
+          {
+            "node": "Baixar áudio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Baixar áudio": {
+      "main": [
+        [
+          {
+            "node": "Áudio em base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Áudio em base64": {
+      "main": [
+        [
+          {
+            "node": "Gemini: transcrever",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini: transcrever": {
+      "main": [
+        [
+          {
+            "node": "Mensagem pronta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensagem pronta": {
+      "main": [
+        [
+          {
+            "node": "Buscar lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mandar áudio?": {
+      "main": [
+        [
+          {
+            "node": "Gemini: gerar voz",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini: gerar voz": {
+      "main": [
+        [
+          {
+            "node": "Converter para OGG",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Converter para OGG": {
+      "main": [
+        [
+          {
+            "node": "Meta: subir áudio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta: subir áudio": {
+      "main": [
+        [
+          {
+            "node": "Meta: enviar áudio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta: enviar áudio": {
+      "main": [
+        [
+          {
+            "node": "Salvar resposta",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Enviar WhatsApp",
