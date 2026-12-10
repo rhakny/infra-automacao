@@ -1069,6 +1069,27 @@
       "id": "35137cd1-8945-48f5-8cf9-7727f80da596",
       "name": "Meta: enviar áudio",
       "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Config').first().json.graph_version }}/{{ $('Config').first().json.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', status: 'read', message_id: $('Extrair mensagens').item.json.wa_msg_id, typing_indicator: { type: 'text' } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3850,
+        560
+      ],
+      "id": "13c8e7f3-678b-40c3-b426-5d66bdfacbac",
+      "name": "Meta: digitando...",
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -1242,7 +1263,7 @@
         [],
         [
           {
-            "node": "AI Agent",
+            "node": "Meta: digitando...",
             "type": "main",
             "index": 0
           }
@@ -1568,6 +1589,17 @@
         [
           {
             "node": "Enviar WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta: digitando...": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
             "type": "main",
             "index": 0
           }
