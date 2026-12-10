@@ -1,33 +1,29 @@
 #!/usr/bin/env bash
-# Infraestrutura de automação — n8n (modo fila) + Postgres + Redis + Caddy (HTTPS automático)
-# Rodar como root numa VPS Ubuntu 24.04 RECÉM-REINSTALADA, depois do backup.
-# Uso: bash instalar-infra.sh
+# n8n (modo fila) + Postgres + Redis em Docker, ao lado do Psyclinic.
+# NÃO mexe no Caddy, no Postgres 18 nem no firewall existentes:
+# só acrescenta um bloco para o n8n no Caddyfile atual.
+# Uso (como root): bash instalar-infra.sh
 set -euo pipefail
 
 DOMINIO="${DOMINIO:-n8n.patryck.com.br}"
 FUSO="America/Porto_Velho"
 DIR="/opt/infra"
+CADDYFILE="/etc/caddy/Caddyfile"
 
-echo ">> Atualizando o sistema"
-apt-get update -y && apt-get upgrade -y
-apt-get install -y ca-certificates curl ufw openssl
+echo ">> Pacotes básicos"
+apt-get update -y
+apt-get install -y ca-certificates curl openssl
 
-echo ">> Instalando Docker"
+echo ">> Docker"
 if ! command -v docker >/dev/null; then
   curl -fsSL https://get.docker.com | sh
 fi
 systemctl enable --now docker
 
-echo ">> Firewall: só SSH, 80 e 443"
-ufw allow OpenSSH
-ufw allow 80/tcp
-ufw allow 443/tcp
-ufw --force enable
-
-mkdir -p "$DIR"/{backups,caddy_data,caddy_config}
+mkdir -p "$DIR/backups"
 cd "$DIR"
 
-echo ">> Gerando senhas (ficam em $DIR/.env)"
+echo ">> Senhas (ficam em $DIR/.env)"
 if [ ! -f .env ]; then
 cat > .env <<EOF
 DOMINIO=$DOMINIO
@@ -40,12 +36,6 @@ N8N_ENCRYPTION_KEY=$(openssl rand -hex 32)
 EOF
 chmod 600 .env
 fi
-
-cat > Caddyfile <<EOF
-$DOMINIO {
-  reverse_proxy n8n:5678
-}
-EOF
 
 cat > docker-compose.yml <<'EOF'
 x-n8n-env: &n8n-env
@@ -100,6 +90,8 @@ services:
     image: n8nio/n8n:latest
     restart: unless-stopped
     environment: *n8n-env
+    ports:
+      - "127.0.0.1:5678:5678"     # só o Caddy local enxerga
     volumes:
       - n8n_data:/home/node/.n8n
     depends_on:
@@ -116,26 +108,13 @@ services:
     depends_on:
       - n8n
 
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./caddy_data:/data
-      - ./caddy_config:/config
-    depends_on:
-      - n8n
-
 volumes:
   pg_data:
   redis_data:
   n8n_data:
 EOF
 
-echo ">> Backup diário do banco (03h, guarda 14 dias)"
+echo ">> Backup diário do banco do n8n (03h, guarda 14 dias)"
 cat > backup.sh <<'EOF'
 #!/usr/bin/env bash
 cd /opt/infra && set -a && . ./.env && set +a
@@ -145,11 +124,24 @@ EOF
 chmod +x backup.sh
 ( crontab -l 2>/dev/null | grep -v infra/backup.sh; echo "0 3 * * * /opt/infra/backup.sh" ) | crontab -
 
-echo ">> Subindo os serviços"
+echo ">> Subindo n8n"
 docker compose up -d
-sleep 15
-docker compose ps
 
+echo ">> Caddy: acrescentando $DOMINIO (com cópia de segurança do Caddyfile)"
+if ! grep -q "^$DOMINIO" "$CADDYFILE"; then
+  cp "$CADDYFILE" "$CADDYFILE.bak.$(date +%F-%H%M)"
+  printf '\n%s {\n\treverse_proxy 127.0.0.1:5678\n}\n' "$DOMINIO" >> "$CADDYFILE"
+fi
+if caddy validate --config "$CADDYFILE" --adapter caddyfile; then
+  systemctl reload caddy
+else
+  echo "Caddyfile inválido — restaurando a cópia" >&2
+  cp "$(ls -t $CADDYFILE.bak.* | head -1)" "$CADDYFILE"
+  exit 1
+fi
+
+sleep 10
+docker compose ps
 echo
 echo "Pronto. Abra https://$DOMINIO e crie a conta de administrador."
-echo "GUARDE em local seguro o arquivo $DIR/.env (sem a N8N_ENCRYPTION_KEY as credenciais salvas no n8n ficam ilegíveis)."
+echo "GUARDE o arquivo $DIR/.env fora da VPS (sem a N8N_ENCRYPTION_KEY as credenciais do n8n ficam ilegíveis)."
