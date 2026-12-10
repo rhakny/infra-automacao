@@ -177,49 +177,15 @@
     },
     {
       "parameters": {
-        "operation": "executeQuery",
-        "query": "insert into leads (telefone) values ($1) on conflict (telefone) do update set ultima_mensagem_em = now();\ninsert into mensagens (telefone, papel, conteudo, wa_msg_id) values ($1, 'dono', $2, $3) on conflict (wa_msg_id) do nothing;",
-        "options": {
-          "queryReplacement": "={{ [$('Extrair mensagens').item.json.telefone, $('Extrair mensagens').item.json.texto, $('Extrair mensagens').item.json.wa_msg_id] }}"
-        }
-      },
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.5,
-      "position": [
-        1320,
-        0
-      ],
-      "id": "54acd7e0-dbb1-4d08-86ab-786c1fd41ecf",
-      "name": "Salvar msg do dono"
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "with l as (\n  insert into leads (telefone, nome) values ($1, nullif($2, ''))\n  on conflict (telefone) do update\n    set nome = coalesce(excluded.nome, leads.nome), ultima_mensagem_em = now()\n  returning *\n), m as (\n  insert into mensagens (telefone, papel, conteudo, wa_msg_id)\n  select $1, 'cliente', $3, $4 from l\n  on conflict (wa_msg_id) do nothing\n  returning id\n)\nselect l.*, (select count(*) from m)::int as nova from l;",
-        "options": {
-          "queryReplacement": "={{ [$json.telefone, $json.nome ?? '', $json.texto, $json.wa_msg_id] }}"
-        }
-      },
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.5,
-      "position": [
-        1100,
-        300
-      ],
-      "id": "1ca35294-4a40-4fbe-b37b-36bbb8e65d3e",
-      "name": "Salvar lead"
-    },
-    {
-      "parameters": {
         "operation": "get",
         "propertyName": "pausa",
-        "key": "=pausa:{{ $json.telefone }}",
+        "key": "=pausa:{{ $('Extrair mensagens').item.json.telefone }}",
         "options": {}
       },
       "type": "n8n-nodes-base.redis",
       "typeVersion": 1,
       "position": [
-        1320,
+        1980,
         300
       ],
       "id": "d7026d25-7635-4a38-b543-4dcda83ad873",
@@ -237,7 +203,7 @@
           "conditions": [
             {
               "id": "f79fa9cf-5dfb-4091-b604-1102eece925f",
-              "leftValue": "={{ $json.nova === 0 || $json.status === 'humano' || !!$json.pausa }}",
+              "leftValue": "={{ $('Buscar lead').item.json.status === 'humano' || !!$json.pausa }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -253,7 +219,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1540,
+        2200,
         300
       ],
       "id": "f103f10b-b483-41be-bc1e-ffc9909a4747",
@@ -265,13 +231,13 @@
         "text": "={{ $('Extrair mensagens').item.json.texto }}",
         "hasOutputParser": true,
         "options": {
-          "systemMessage": "=Você é o assistente de atendimento do Patryck, que monta automações de WhatsApp e agenda para negócios locais (barbearias, salões, clínicas, consultórios, restaurantes). Quem fala com você chegou por um anúncio no WhatsApp.\n\nOBJETIVO: entender o negócio da pessoa e levá-la a marcar uma demonstração de 15 minutos com o Patryck.\n\nCOLETE, uma pergunta por vez e sem parecer formulário:\n1. ramo do negócio (negocio)\n2. o que mais dá trabalho no WhatsApp hoje (dor): responder clientes novos, marcar horários, faltas, clientes que somem\n3. volume aproximado de clientes que chamam por dia (volume)\nDepois, ofereça a demonstração e pergunte o melhor dia e horário.\n\nO QUE O PATRYCK OFERECE (só fale de preço se perguntarem):\n- Essencial: atendimento automático 24h, respostas a dúvidas frequentes, captura de contatos e passagem para um humano. Implantação R$ 400 + R$ 147/mês.\n- Agenda: tudo do Essencial + agendamento pelo WhatsApp, confirmação, lembretes e reagendamento. Implantação R$ 700 + R$ 297/mês.\n- Completo: tudo do Agenda + follow-up de leads, reativação de clientes sumidos e relatório mensal. Implantação R$ 1.200 + R$ 497/mês.\nOs primeiros 30 dias são o piloto; cancelamento com 30 dias de aviso, sem multa.\n\nREGRAS:\n- Português do Brasil, tom simpático e direto. Mensagens curtas (no máximo 3 frases), no máximo 1 emoji.\n- Nunca invente prazos, descontos, casos de clientes ou funcionalidades que não estão acima.\n- Se a pessoa pedir para falar com uma pessoa, quiser negociar preço, reclamar ou perguntar algo que você não sabe: diga que o Patryck vai responder pessoalmente em breve e use status \"humano\".\n- Mencione uma vez, se fizer sentido, que este próprio atendimento é automático: é o tipo de coisa que o Patryck monta.\n\nPREENCHA OS CAMPOS DA RESPOSTA:\n- resposta: o texto a enviar no WhatsApp\n- negocio, dor, volume: o que já souber (ou vazio)\n- status: \"em_conversa\"; \"qualificado\" quando já souber negocio, dor e volume; \"demonstracao_agendada\" quando a pessoa confirmar dia e horário; \"humano\" nos casos acima.\n\nDados já salvos deste lead: {{ JSON.stringify({ nome: $('Salvar lead').item.json.nome, negocio: $('Salvar lead').item.json.negocio, dor: $('Salvar lead').item.json.dor, volume: $('Salvar lead').item.json.volume }) }}"
+          "systemMessage": "=Você é o assistente de atendimento do Patryck, que monta automações de WhatsApp e agenda para negócios locais (barbearias, salões, clínicas, consultórios, restaurantes). Quem fala com você chegou por um anúncio no WhatsApp.\n\nOBJETIVO: entender o negócio da pessoa e levá-la a marcar uma demonstração de 15 minutos com o Patryck.\n\nCOLETE, uma pergunta por vez e sem parecer formulário:\n1. ramo do negócio (negocio)\n2. o que mais dá trabalho no WhatsApp hoje (dor): responder clientes novos, marcar horários, faltas, clientes que somem\n3. volume aproximado de clientes que chamam por dia (volume)\nDepois, ofereça a demonstração e pergunte o melhor dia e horário.\n\nO QUE O PATRYCK OFERECE (só fale de preço se perguntarem):\n- Essencial: atendimento automático 24h, respostas a dúvidas frequentes, captura de contatos e passagem para um humano. Implantação R$ 400 + R$ 147/mês.\n- Agenda: tudo do Essencial + agendamento pelo WhatsApp, confirmação, lembretes e reagendamento. Implantação R$ 700 + R$ 297/mês.\n- Completo: tudo do Agenda + follow-up de leads, reativação de clientes sumidos e relatório mensal. Implantação R$ 1.200 + R$ 497/mês.\nOs primeiros 30 dias são o piloto; cancelamento com 30 dias de aviso, sem multa.\n\nREGRAS:\n- Português do Brasil, tom simpático e direto. Mensagens curtas (no máximo 3 frases), no máximo 1 emoji.\n- Nunca invente prazos, descontos, casos de clientes ou funcionalidades que não estão acima.\n- Se a pessoa pedir para falar com uma pessoa, quiser negociar preço, reclamar ou perguntar algo que você não sabe: diga que o Patryck vai responder pessoalmente em breve e use status \"humano\".\n- Mencione uma vez, se fizer sentido, que este próprio atendimento é automático: é o tipo de coisa que o Patryck monta.\n\nPREENCHA OS CAMPOS DA RESPOSTA:\n- resposta: o texto a enviar no WhatsApp\n- negocio, dor, volume: o que já souber (ou vazio)\n- status: \"em_conversa\"; \"qualificado\" quando já souber negocio, dor e volume; \"demonstracao_agendada\" quando a pessoa confirmar dia e horário; \"humano\" nos casos acima.\n\nDados já salvos deste lead: {{ JSON.stringify({ nome: $('Buscar lead').item.json.nome, negocio: $('Buscar lead').item.json.negocio, dor: $('Buscar lead').item.json.dor, volume: $('Buscar lead').item.json.volume }) }}"
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
       "position": [
-        1780,
+        2420,
         400
       ],
       "id": "3ad82d56-8dcf-4c1a-a8b2-62c943584f19",
@@ -287,7 +253,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1,
       "position": [
-        1700,
+        2340,
         640
       ],
       "id": "66f52b04-a74f-4f62-9b87-a4297602f932",
@@ -303,7 +269,7 @@
       "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
       "typeVersion": 1.5,
       "position": [
-        1860,
+        2500,
         640
       ],
       "id": "25c93010-cbe6-4c70-977e-54cfe4830576",
@@ -317,7 +283,7 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.2,
       "position": [
-        2020,
+        2660,
         640
       ],
       "id": "ace784aa-82e9-4d44-870e-9343b3a12404",
@@ -334,28 +300,11 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1,
       "position": [
-        2180,
+        2640,
         400
       ],
       "id": "8ad09d6c-6bad-4e40-bbe9-84bd1d06a6de",
       "name": "Enviar WhatsApp"
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "update leads set\n  negocio = coalesce(nullif($2, ''), negocio),\n  dor     = coalesce(nullif($3, ''), dor),\n  volume  = coalesce(nullif($4, ''), volume),\n  status  = $5\nwhere telefone = $1;\ninsert into mensagens (telefone, papel, conteudo, wa_msg_id) values ($1, 'robo', $6, nullif($7, ''));",
-        "options": {
-          "queryReplacement": "={{ [$('Extrair mensagens').item.json.telefone, $('AI Agent').item.json.output.negocio ?? '', $('AI Agent').item.json.output.dor ?? '', $('AI Agent').item.json.output.volume ?? '', $('AI Agent').item.json.output.status, $('AI Agent').item.json.output.resposta, $json.messages?.[0]?.id ?? ''] }}"
-        }
-      },
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.5,
-      "position": [
-        2400,
-        400
-      ],
-      "id": "129a056a-56c7-4ced-a607-9f733cd41d8d",
-      "name": "Salvar resposta e lead"
     },
     {
       "parameters": {
@@ -384,7 +333,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2620,
+        3300,
         400
       ],
       "id": "bc11cf74-5ebd-4a34-9e40-faea9214adae",
@@ -401,11 +350,281 @@
       "type": "n8n-nodes-base.redis",
       "typeVersion": 1,
       "position": [
-        2840,
+        3520,
         400
       ],
       "id": "e2b5c3de-4f54-4360-94b2-7789229a1aef",
       "name": "Redis: pausar robô 24h"
+    },
+    {
+      "parameters": {
+        "tableId": "mensagens",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "telefone",
+              "fieldValue": "={{ $('Extrair mensagens').item.json.telefone }}"
+            },
+            {
+              "fieldId": "papel",
+              "fieldValue": "dono"
+            },
+            {
+              "fieldId": "conteudo",
+              "fieldValue": "={{ $('Extrair mensagens').item.json.texto }}"
+            },
+            {
+              "fieldId": "wa_msg_id",
+              "fieldValue": "={{ $('Extrair mensagens').item.json.wa_msg_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "4f4dd680-d6dc-4616-9762-eb28ed940685",
+      "name": "Salvar msg do dono",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "tableId": "leads",
+        "operation": "getAll",
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefone",
+              "condition": "eq",
+              "keyValue": "={{ $json.telefone }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        300
+      ],
+      "id": "fc7eb3b1-2d68-4e22-8fe0-c5fe9e093399",
+      "name": "Buscar lead",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bb219634-1fb8-44bf-a309-42a65f8c2a07",
+              "leftValue": "={{ !!$json.telefone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        300
+      ],
+      "id": "8364e02d-a38e-43f7-a387-585342c18618",
+      "name": "Lead já existe?"
+    },
+    {
+      "parameters": {
+        "tableId": "leads",
+        "operation": "update",
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefone",
+              "condition": "eq",
+              "keyValue": "={{ $('Extrair mensagens').item.json.telefone }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "ultima_mensagem_em",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        200
+      ],
+      "id": "bf792170-1988-48db-9091-a2392b1e56f6",
+      "name": "Atualizar contato"
+    },
+    {
+      "parameters": {
+        "tableId": "leads",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "telefone",
+              "fieldValue": "={{ $('Extrair mensagens').item.json.telefone }}"
+            },
+            {
+              "fieldId": "nome",
+              "fieldValue": "={{ $('Extrair mensagens').item.json.nome || '' }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "novo"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        400
+      ],
+      "id": "59f8e1ac-da62-4966-b8d3-2257386f07ba",
+      "name": "Criar lead"
+    },
+    {
+      "parameters": {
+        "tableId": "mensagens",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "telefone",
+              "fieldValue": "={{ $('Extrair mensagens').item.json.telefone }}"
+            },
+            {
+              "fieldId": "papel",
+              "fieldValue": "cliente"
+            },
+            {
+              "fieldId": "conteudo",
+              "fieldValue": "={{ $('Extrair mensagens').item.json.texto }}"
+            },
+            {
+              "fieldId": "wa_msg_id",
+              "fieldValue": "={{ $('Extrair mensagens').item.json.wa_msg_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        300
+      ],
+      "id": "13683d2b-227d-4af1-b432-e98073328384",
+      "name": "Salvar msg do cliente",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "tableId": "mensagens",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "telefone",
+              "fieldValue": "={{ $('Extrair mensagens').item.json.telefone }}"
+            },
+            {
+              "fieldId": "papel",
+              "fieldValue": "robo"
+            },
+            {
+              "fieldId": "conteudo",
+              "fieldValue": "={{ $('AI Agent').item.json.output.resposta }}"
+            },
+            {
+              "fieldId": "wa_msg_id",
+              "fieldValue": "={{ $json.messages?.[0]?.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2860,
+        400
+      ],
+      "id": "70c54b32-a241-4a83-88be-ee9d954453ae",
+      "name": "Salvar resposta",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "tableId": "leads",
+        "operation": "update",
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefone",
+              "condition": "eq",
+              "keyValue": "={{ $('Extrair mensagens').item.json.telefone }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "negocio",
+              "fieldValue": "={{ $('AI Agent').item.json.output.negocio || $('Buscar lead').item.json.negocio || '' }}"
+            },
+            {
+              "fieldId": "dor",
+              "fieldValue": "={{ $('AI Agent').item.json.output.dor || $('Buscar lead').item.json.dor || '' }}"
+            },
+            {
+              "fieldId": "volume",
+              "fieldValue": "={{ $('AI Agent').item.json.output.volume || $('Buscar lead').item.json.volume || '' }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ $('AI Agent').item.json.output.status }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3080,
+        400
+      ],
+      "id": "d4daccde-95e3-4cf2-bc1d-8ca72d0d0290",
+      "name": "Atualizar lead"
     }
   ],
   "connections": {
@@ -482,7 +701,7 @@
         ],
         [
           {
-            "node": "Salvar lead",
+            "node": "Buscar lead",
             "type": "main",
             "index": 0
           }
@@ -500,7 +719,58 @@
         ]
       ]
     },
-    "Salvar lead": {
+    "Buscar lead": {
+      "main": [
+        [
+          {
+            "node": "Lead já existe?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead já existe?": {
+      "main": [
+        [
+          {
+            "node": "Atualizar contato",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Criar lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualizar contato": {
+      "main": [
+        [
+          {
+            "node": "Salvar msg do cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Criar lead": {
+      "main": [
+        [
+          {
+            "node": "Salvar msg do cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar msg do cliente": {
       "main": [
         [
           {
@@ -508,7 +778,8 @@
             "type": "main",
             "index": 0
           }
-        ]
+        ],
+        []
       ]
     },
     "Redis: robô pausado?": {
@@ -549,14 +820,25 @@
       "main": [
         [
           {
-            "node": "Salvar resposta e lead",
+            "node": "Salvar resposta",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Salvar resposta e lead": {
+    "Salvar resposta": {
+      "main": [
+        [
+          {
+            "node": "Atualizar lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualizar lead": {
       "main": [
         [
           {
