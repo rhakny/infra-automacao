@@ -5,6 +5,9 @@ set -euo pipefail
 main() {
   DOMINIO_CHAT="${DOMINIO_CHAT:-chat.patryck.com.br}"
   cd /opt/infra
+  if ! systemctl is-active --quiet caddy; then
+    echo "ERRO: o Caddy do sistema não está ativo. Rode antes o instalar-psyclinic.sh."; exit 1
+  fi
 
   echo ">> Memória da VPS"
   MEM_MB=$(free -m | awk '/^Mem:/{print $2}')
@@ -54,6 +57,10 @@ x-chatwoot: &chatwoot
   depends_on: [chatwoot-postgres, chatwoot-redis]
 
 services:
+  caddy:
+    profiles: ["desativado"]
+  n8n:
+    ports: ["127.0.0.1:5678:5678"]
   conversor:
     image: python:3.12-alpine
     restart: unless-stopped
@@ -77,6 +84,7 @@ services:
 
   chatwoot:
     <<: *chatwoot
+    ports: ["127.0.0.1:3100:3000"]
     entrypoint: docker/entrypoints/rails.sh
     command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
 
@@ -95,13 +103,14 @@ YAML
   docker compose up -d chatwoot-postgres chatwoot-redis
   sleep 15
   docker compose run --rm chatwoot bundle exec rails db:chatwoot_prepare
-  docker compose up -d chatwoot chatwoot-sidekiq conversor
+  docker compose up -d --remove-orphans
 
-  echo ">> HTTPS: adicionando $DOMINIO_CHAT ao Caddy"
-  if ! grep -q "^$DOMINIO_CHAT" Caddyfile; then
-    printf '\n%s {\n\treverse_proxy chatwoot:3000\n}\n' "$DOMINIO_CHAT" >> Caddyfile
+  echo ">> HTTPS: adicionando $DOMINIO_CHAT ao Caddy do sistema"
+  if ! grep -q "^$DOMINIO_CHAT" /etc/caddy/Caddyfile; then
+    printf '\n%s {\n\treverse_proxy 127.0.0.1:3100\n}\n' "$DOMINIO_CHAT" >> /etc/caddy/Caddyfile
   fi
-  docker compose restart caddy
+  caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+  systemctl reload caddy
 
   sleep 20
   docker compose ps
