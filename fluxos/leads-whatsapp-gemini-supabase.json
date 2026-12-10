@@ -1,0 +1,694 @@
+{
+  "name": "Leads WhatsApp — Gemini + Supabase",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "daf9fd09-be9b-4eda-be32-65addd1f8679",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        200
+      ],
+      "id": "18023a9a-9772-4008-993e-ab21880b647b",
+      "name": "Webhook",
+      "webhookId": "daf9fd09-be9b-4eda-be32-65addd1f8679"
+    },
+    {
+      "parameters": {
+        "path": "daf9fd09-be9b-4eda-be32-65addd1f8679",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2aec78a4-b4b9-4d3d-961d-7b3dd1e40e35",
+      "name": "Verificação Meta (GET)",
+      "webhookId": "445b14e0-9407-4d10-a01e-3996ac0fd790"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12a282be-423d-4a40-a4e3-563c1ba288d6",
+              "name": "verify_token",
+              "value": "TROQUE-POR-UM-TOKEN-SEU",
+              "type": "string"
+            },
+            {
+              "id": "4055c8dc-c91b-49cc-8274-d2b08b473e77",
+              "name": "supabase_url",
+              "value": "https://SEU-PROJETO.supabase.co",
+              "type": "string"
+            },
+            {
+              "id": "06f581de-1863-4fab-94fb-8ece324de917",
+              "name": "phone_number_id",
+              "value": "ID-DO-NUMERO-NA-META",
+              "type": "string"
+            },
+            {
+              "id": "6c9b2944-79c0-4bd4-a07d-200a23d14643",
+              "name": "graph_version",
+              "value": "v23.0",
+              "type": "string"
+            },
+            {
+              "id": "1fc99509-051e-42ba-9364-f8cc3cf4abe9",
+              "name": "gemini_model",
+              "value": "gemini-2.5-flash",
+              "type": "string"
+            },
+            {
+              "id": "bc403003-ca8b-4cb6-9383-282929dd6ec7",
+              "name": "prompt_sistema",
+              "value": "Você é o assistente de atendimento do Patryck, que monta automações de WhatsApp e agenda para negócios locais (barbearias, salões, clínicas, consultórios, restaurantes). Quem fala com você chegou por um anúncio no WhatsApp.\n\nOBJETIVO: entender o negócio da pessoa e levá-la a marcar uma demonstração de 15 minutos com o Patryck.\n\nCOLETE, uma pergunta por vez e sem parecer formulário:\n1. ramo do negócio (negocio)\n2. o que mais dá trabalho no WhatsApp hoje (dor): responder clientes novos, marcar horários, faltas, clientes que somem\n3. volume aproximado de clientes que chamam por dia (volume)\nDepois, ofereça a demonstração e pergunte o melhor dia e horário.\n\nO QUE O PATRYCK OFERECE (só fale de preço se perguntarem):\n- Essencial: atendimento automático 24h, respostas a dúvidas frequentes, captura de contatos e passagem para um humano. Implantação R$ 400 + R$ 147/mês.\n- Agenda: tudo do Essencial + agendamento pelo WhatsApp, confirmação, lembretes e reagendamento. Implantação R$ 700 + R$ 297/mês.\n- Completo: tudo do Agenda + follow-up de leads, reativação de clientes sumidos e relatório mensal. Implantação R$ 1.200 + R$ 497/mês.\nOs primeiros 30 dias são o piloto; cancelamento com 30 dias de aviso, sem multa.\n\nREGRAS:\n- Português do Brasil, tom simpático e direto. Mensagens curtas (no máximo 3 frases), no máximo 1 emoji.\n- Nunca invente prazos, descontos, casos de clientes ou funcionalidades que não estão acima.\n- Se a pessoa pedir para falar com uma pessoa, quiser negociar preço, reclamar ou perguntar algo que você não sabe: diga que o Patryck vai responder pessoalmente em breve e use status \"humano\".\n- Mencione uma vez, se fizer sentido, que este próprio atendimento é automático: é o tipo de coisa que o Patryck monta.\n\nRESPONDA SEMPRE EM JSON, exatamente neste formato:\n{\"resposta\": \"texto a enviar no WhatsApp\", \"negocio\": \"ou null\", \"dor\": \"ou null\", \"volume\": \"ou null\", \"status\": \"em_conversa | qualificado | demonstracao_agendada | humano\"}\nUse \"qualificado\" quando já souber negocio, dor e volume; \"demonstracao_agendada\" quando a pessoa confirmar dia e horário.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ],
+      "id": "acdb9307-cfbf-49ba-bafd-6e3beebadbc0",
+      "name": "Config"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "981a7595-e951-4e78-9bd2-5872f1c1eb9c",
+              "leftValue": "={{ $json.query?.['hub.mode'] }}",
+              "rightValue": "subscribe",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        100
+      ],
+      "id": "da3b3f04-de48-4ac6-8d70-3bd561d2eb6b",
+      "name": "É verificação?"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.verify_token'] === $json.verify_token ? $json.query['hub.challenge'] : 'token invalido' }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "id": "beeaaf9d-502d-4834-be4c-9bebf6ed2050",
+      "name": "Responder desafio"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $('Config').first().json.body || {};\nconst out = [];\nfor (const entry of body.entry || []) {\n  for (const ch of entry.changes || []) {\n    const v = ch.value || {};\n    if (ch.field === 'messages' && v.messages) {\n      const nome = v.contacts?.[0]?.profile?.name || null;\n      for (const m of v.messages) {\n        let texto;\n        if (m.type === 'text') texto = m.text.body;\n        else if (m.type === 'interactive') texto = m.interactive.button_reply?.title || m.interactive.list_reply?.title || '';\n        else if (m.type === 'button') texto = m.button.text;\n        else texto = `[o cliente enviou: ${m.type}]`;\n        out.push({ json: { tipo: 'mensagem', telefone: m.from, nome, texto, wa_msg_id: m.id } });\n      }\n    }\n    // Coexistência: o dono respondeu pelo app do celular\n    if (ch.field === 'smb_message_echoes' && v.message_echoes) {\n      for (const e of v.message_echoes) {\n        out.push({ json: { tipo: 'eco', telefone: e.to, nome: null, texto: e.text?.body || `[${e.type}]`, wa_msg_id: e.id } });\n      }\n    }\n  }\n}\nreturn out; // vazio = status de entrega etc. -> o fluxo para aqui"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        200
+      ],
+      "id": "f0937531-2adb-47b5-b6f8-5eacef75fb07",
+      "name": "Extrair mensagens"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "660fe64c-0ef7-40cc-8304-fa1dc17e1b7b",
+              "leftValue": "={{ $json.tipo }}",
+              "rightValue": "eco",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        200
+      ],
+      "id": "26736a9b-51ee-42b5-ac11-07ce5aa3291b",
+      "name": "É o dono respondendo?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.supabase_url }}/rest/v1/leads?on_conflict=telefone",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=representation"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ telefone: $json.telefone, bot_pausado_ate: new Date(Date.now() + 4*3600e3).toISOString(), ultima_mensagem_em: new Date().toISOString() }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "a1a2ed71-0894-4b47-b21b-df145d7e87f6",
+      "name": "Pausar robô 4h"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.supabase_url }}/rest/v1/mensagens",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ telefone: $('Extrair mensagens').item.json.telefone, papel: 'dono', conteudo: $('Extrair mensagens').item.json.texto, wa_msg_id: $('Extrair mensagens').item.json.wa_msg_id }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "8cec1100-eb32-43ef-9d85-7f1067e649b5",
+      "name": "Salvar msg do dono"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.supabase_url }}/rest/v1/leads?on_conflict=telefone",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=representation"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.fromEntries(Object.entries({ telefone: $json.telefone, nome: $json.nome, ultima_mensagem_em: new Date().toISOString() }).filter(([k, v]) => v !== null))) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "id": "dfae7c7d-c675-488f-82a3-607fc202aa07",
+      "name": "Salvar lead"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.supabase_url }}/rest/v1/mensagens",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ telefone: $('Extrair mensagens').item.json.telefone, papel: 'cliente', conteudo: $('Extrair mensagens').item.json.texto, wa_msg_id: $('Extrair mensagens').item.json.wa_msg_id }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        300
+      ],
+      "id": "f3fee6be-6ae1-4e52-8f84-5afb3632fee9",
+      "name": "Salvar msg do cliente"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "56e087b1-cd1b-42c9-9e1c-348917b8804f",
+              "leftValue": "={{ $('Salvar lead').item.json.status === 'humano' || (!!$('Salvar lead').item.json.bot_pausado_ate && new Date($('Salvar lead').item.json.bot_pausado_ate) > new Date()) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        300
+      ],
+      "id": "fc19765f-8185-41a8-83af-9b388a248d8d",
+      "name": "Robô pausado?"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.supabase_url }}/rest/v1/mensagens?telefone=eq.{{ $('Salvar lead').item.json.telefone }}&order=criado_em.desc&limit=20",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "count=none"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        400
+      ],
+      "id": "24c02ea5-74b7-4d26-b4e9-ac7a9c6a33bd",
+      "name": "Histórico"
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Config').first().json;\nconst lead = $('Salvar lead').item.json;\nconst hist = [...($json.body || [])].reverse();\nconst contents = [];\nfor (const m of hist) {\n  const role = m.papel === 'cliente' ? 'user' : 'model';\n  const last = contents[contents.length - 1];\n  if (last && last.role === role) last.parts[0].text += '\\n' + m.conteudo;\n  else contents.push({ role, parts: [{ text: m.conteudo }] });\n}\nwhile (contents.length && contents[0].role !== 'user') contents.shift();\nconst conhecidos = { nome: lead.nome, negocio: lead.negocio, dor: lead.dor, volume: lead.volume };\nreturn { json: {\n  telefone: lead.telefone,\n  gemini_body: {\n    system_instruction: { parts: [{ text: cfg.prompt_sistema + '\\n\\nDados já coletados deste lead: ' + JSON.stringify(conhecidos) }] },\n    contents,\n    generationConfig: { responseMimeType: 'application/json', temperature: 0.6 }\n  }\n}};",
+        "mode": "runOnceForEachItem"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        400
+      ],
+      "id": "ebd59984-1702-4d2b-b330-2e208eb63ab6",
+      "name": "Montar prompt"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $('Config').first().json.gemini_model }}:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.gemini_body) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        400
+      ],
+      "id": "6d6cad79-6736-4ead-bef3-8a5d4eeaecef",
+      "name": "Gemini"
+    },
+    {
+      "parameters": {
+        "jsCode": "const txt = ($json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');\nlet r;\ntry { r = JSON.parse(txt); } catch (e) { r = { resposta: txt }; }\nreturn { json: {\n  telefone: $('Montar prompt').item.json.telefone,\n  resposta: (r.resposta || 'Só um instante, já te respondo!').slice(0, 4000),\n  negocio: r.negocio ?? null, dor: r.dor ?? null, volume: r.volume ?? null,\n  status: r.status || 'em_conversa'\n}};",
+        "mode": "runOnceForEachItem"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        400
+      ],
+      "id": "0f30e028-29a8-402c-9e38-81f3a5ef61ee",
+      "name": "Ler resposta"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Config').first().json.graph_version }}/{{ $('Config').first().json.phone_number_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json.telefone, type: 'text', text: { body: $json.resposta } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        400
+      ],
+      "id": "80700cd0-4e6c-4322-ac0a-ddd5abb028dc",
+      "name": "Enviar WhatsApp"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.supabase_url }}/rest/v1/mensagens",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ telefone: $('Ler resposta').item.json.telefone, papel: 'robo', conteudo: $('Ler resposta').item.json.resposta, wa_msg_id: $json.messages?.[0]?.id }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        400
+      ],
+      "id": "d852c0ea-c8fc-4a38-85fa-8342df98881c",
+      "name": "Salvar resposta"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Config').first().json.supabase_url }}/rest/v1/leads?telefone=eq.{{ $('Ler resposta').item.json.telefone }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.fromEntries(Object.entries({ negocio: $('Ler resposta').item.json.negocio, dor: $('Ler resposta').item.json.dor, volume: $('Ler resposta').item.json.volume, status: $('Ler resposta').item.json.status, bot_pausado_ate: $('Ler resposta').item.json.status === 'humano' ? new Date(Date.now() + 24*3600e3).toISOString() : null }).filter(([k, v]) => v !== null && v !== ''))) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        400
+      ],
+      "id": "83dc7490-6976-4a2c-8fc9-8477f3b96faa",
+      "name": "Atualizar lead"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificação Meta (GET)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "É verificação?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É verificação?": {
+      "main": [
+        [
+          {
+            "node": "Responder desafio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extrair mensagens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair mensagens": {
+      "main": [
+        [
+          {
+            "node": "É o dono respondendo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É o dono respondendo?": {
+      "main": [
+        [
+          {
+            "node": "Pausar robô 4h",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salvar lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausar robô 4h": {
+      "main": [
+        [
+          {
+            "node": "Salvar msg do dono",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar lead": {
+      "main": [
+        [
+          {
+            "node": "Salvar msg do cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar msg do cliente": {
+      "main": [
+        [
+          {
+            "node": "Robô pausado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Robô pausado?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Histórico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Histórico": {
+      "main": [
+        [
+          {
+            "node": "Montar prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar prompt": {
+      "main": [
+        [
+          {
+            "node": "Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "main": [
+        [
+          {
+            "node": "Ler resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler resposta": {
+      "main": [
+        [
+          {
+            "node": "Enviar WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Salvar resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar resposta": {
+      "main": [
+        [
+          {
+            "node": "Atualizar lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "instanceId": "8224ffd5a826ffd1b17ed91b8ebf2baa1f538f967a21307c664249a318f6ce16"
+  }
+}
