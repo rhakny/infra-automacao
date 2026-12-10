@@ -14,6 +14,7 @@ command -v docker >/dev/null || curl -fsSL https://get.docker.com | sh
 systemctl enable --now docker
 ufw allow OpenSSH; ufw allow 80/tcp; ufw allow 443/tcp; ufw --force enable
 
+echo ">> Gerando configuração em $DIR"
 mkdir -p $DIR/backups && cd $DIR
 [ -f .env ] || { cat > .env <<EOF
 DOMINIO=$DOMINIO
@@ -102,7 +103,9 @@ docker compose exec -T postgres pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB" | gzi
 find backups -name "*.sql.gz" -mtime +14 -delete
 EOF
 chmod +x backup.sh
-( crontab -l 2>/dev/null | grep -v infra/backup.sh; echo "0 3 * * * /opt/infra/backup.sh" ) | crontab -
+command -v crontab >/dev/null || apt-get install -y cron
+{ crontab -l 2>/dev/null | grep -v infra/backup.sh || true; echo "0 3 * * * /opt/infra/backup.sh"; } | crontab -
+echo ">> Subindo os containers (baixa as imagens na primeira vez)"
 
 docker compose up -d && sleep 20 && docker compose ps
 echo; echo "Pronto: https://$DOMINIO  |  Guarde /opt/infra/.env fora da VPS."
