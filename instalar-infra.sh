@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # VPS limpa: n8n (fila) + worker + Postgres + Redis + Caddy (HTTPS automático), tudo em Docker.
 set -euo pipefail
+# Tudo dentro de main(): o bash lê o arquivo inteiro antes de executar (seguro com curl | bash)
+main() {
 DOMINIO="${DOMINIO:-n8n.patryck.com.br}"; FUSO="America/Porto_Velho"; DIR=/opt/infra
 
 if ss -tln | grep -qE ':(80|443) '; then
@@ -104,3 +106,5 @@ chmod +x backup.sh
 
 docker compose up -d && sleep 20 && docker compose ps
 echo; echo "Pronto: https://$DOMINIO  |  Guarde /opt/infra/.env fora da VPS."
+}
+main "$@" </dev/null
